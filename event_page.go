@@ -110,6 +110,7 @@ footer svg{width:13px;height:13px;vertical-align:-2px;fill:#d6336c}
   <a href="/" id="home" class="hide"></a>
   <a href="https://github.com/javimosch/bkn-drive" target="_blank" rel="noopener">bkn-drive</a>
   <span id="credit" style="display:contents"></span>
+  <a href="#" id="fb" class="hide"></a>
 </footer>
 </main>
 <div id="fbm" class="hide"><form id="fbf"><strong id="fbt"></strong>
