@@ -77,6 +77,9 @@ func startServer(host string, port int) {
 	// the whole credential, so this shares the sign-in rate limiter.
 	mux.HandleFunc("/s/", shareThrottled(handleShare))
 
+	// Public event galleries (/e/<slug>): view/upload/delete with no account.
+	registerEvents(mux)
+
 	// Static UI files from the embedded filesystem, behind the auto-login
 	// check so "/?k=<key>" can mint a session before the UI ever loads.
 	uiSub, _ := fs.Sub(uiFiles, "ui")
@@ -87,13 +90,13 @@ func startServer(host string, port int) {
 	} else if auto != nil {
 		fmt.Fprintf(os.Stderr, "[auto-login] enabled for %s via /?k=<key>\n", auto.Email)
 	}
-	mux.HandleFunc("/", handleAutoLogin(http.FileServer(http.FS(uiSub))))
+	mux.HandleFunc("/", handleAutoLogin(rootHandler(uiSub, http.FileServer(http.FS(uiSub)))))
 
 	// net.JoinHostPort, not ":port": the bare form binds every interface, so a
 	// server told to serve localhost would still be reachable from the whole
 	// network (cli-daemon-spec §1).
 	addr := net.JoinHostPort(host, fmt.Sprintf("%d", port))
-	server = &http.Server{Addr: addr, Handler: mux}
+	server = &http.Server{Addr: addr, Handler: eventsOnly(mux)}
 
 	// Startup lines are context — stderr, never stdout (cli-daemon-spec §1).
 	fmt.Fprintf(os.Stderr, "bkn-drive serving on http://%s/\n", addr)

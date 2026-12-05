@@ -18,6 +18,11 @@ function App() {
       .catch(() => setState({ loading: false, signedIn: false, email: '' }));
   }, []);
 
+  // Signed in via /login: leave the sign-in address behind.
+  React.useEffect(() => {
+    if (state.signedIn && window.location.pathname === '/login') history.replaceState(null, '', '/');
+  }, [state.signedIn]);
+
   if (state.loading) {
     return <div className="min-h-screen flex items-center justify-center text-gray-400"><Spinner className="w-6 h-6" /></div>;
   }

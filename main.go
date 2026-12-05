@@ -43,6 +43,8 @@ func main() {
 		startServer(host, port)
 	case "daemon":
 		handleDaemon()
+	case "event":
+		handleEventCmd(os.Args[2:])
 	case "guide":
 		handleGuide(os.Args[2:])
 	case "help-json":
@@ -197,6 +199,7 @@ func printHelp() {
 	fmt.Fprintln(e, "  daemon start [--port N]       start it in the background")
 	fmt.Fprintln(e, "  daemon stop [--port N]        stop the background server")
 	fmt.Fprintln(e, "  daemon status [--port N]      report background server status")
+	fmt.Fprintln(e, "  event create|set|list|rm      manage public event galleries (/e/<slug>)")
 	fmt.Fprintln(e, "  guide [--human]               the embedded operator guide")
 	fmt.Fprintln(e, "  help-json                     machine-readable command catalog")
 	fmt.Fprintln(e, "  version [--json]              show version information")

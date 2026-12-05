@@ -48,3 +48,10 @@ body {
 
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg) } }
+
+/* Credit line under the app: where it comes from, who made it. */
+.made { display: flex; flex-wrap: wrap; gap: .35rem 1rem; justify-content: center; align-items: center;
+  padding: 1.25rem 1rem 1.75rem; color: var(--muted); font-size: .8rem; }
+.made a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.made a:hover { color: var(--ink); }
+.made svg { width: 13px; height: 13px; vertical-align: -2px; fill: #d6336c; }
