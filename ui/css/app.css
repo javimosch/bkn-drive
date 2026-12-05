@@ -54,4 +54,5 @@ body {
   padding: 1.25rem 1rem 1.75rem; color: var(--muted); font-size: .8rem; }
 .made a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .made a:hover { color: var(--ink); }
-.made svg { width: 13px; height: 13px; vertical-align: -2px; fill: #d6336c; }
+/* Tailwind's base styles make every svg display:block, which would drop an inline icon onto its own line. */
+.made svg { display: inline-block; width: 13px; height: 13px; vertical-align: -2px; fill: #d6336c; }
