@@ -38,3 +38,16 @@ rotate it by changing the key and restarting.
 an icon) dropped into the footer of the app and of event pages, next to the link
 to this project. It is your own file, read per request, and is not escaped, so
 only point it at content you trust.
+
+## Sign-in by link (opt-in, weaker)
+
+`BKN_DRIVE_URL_LOGIN=1` accepts `https://host/?c=<base64 of "email:password">` (also on
+`/login`). The server signs the person in and redirects to `/`, so the credentials
+leave the address bar; a bad link just lands on the sign-in form. The events account
+is refused here too.
+
+It is convenient for a private bookmark page and the weakest option in this project:
+the link carries a reusable password, base64 is not protection, and a URL can end up
+in browser history, a screenshot or a log. Leave it off unless you accept that, and
+use an account that holds nothing precious. The auto-login key link is the same idea
+with a revocable key instead of the account's password.

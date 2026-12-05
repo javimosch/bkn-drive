@@ -90,7 +90,7 @@ func startServer(host string, port int) {
 	} else if auto != nil {
 		fmt.Fprintf(os.Stderr, "[auto-login] enabled for %s via /?k=<key>\n", auto.Email)
 	}
-	mux.HandleFunc("/", handleAutoLogin(rootHandler(uiSub, http.FileServer(http.FS(uiSub)))))
+	mux.HandleFunc("/", handleAutoLogin(handleURLLogin(rootHandler(uiSub, http.FileServer(http.FS(uiSub))))))
 
 	// net.JoinHostPort, not ":port": the bare form binds every interface, so a
 	// server told to serve localhost would still be reachable from the whole
