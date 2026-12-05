@@ -1,6 +1,6 @@
 // Drive.jsx - the drive itself: sidebar, browser, upload.
 
-function Drive({ email, onSignedOut, toast }) {
+function Drive({ email, eventAdmin, onSignedOut, toast }) {
   const [drive, setDrive] = React.useState('user:me');
   const [path, setPath] = React.useState('/');
   const [entries, setEntries] = React.useState([]);
@@ -20,6 +20,7 @@ function Drive({ email, onSignedOut, toast }) {
   const folderInput = React.useRef(null);
   const [selected, setSelected] = React.useState(new Set());
   const [inBin, setInBin] = React.useState(false);
+  const [inEvents, setInEvents] = React.useState(false);
 
   const refresh = React.useCallback(async (d = drive, p = path) => {
     setBusy(true);
@@ -247,17 +248,24 @@ function Drive({ email, onSignedOut, toast }) {
 
         <nav className="p-2 flex-1">
           {drives.map(d => (
-            <button key={d.key} onClick={() => { setInBin(false); switchDrive(d.key); }}
+            <button key={d.key} onClick={() => { setInBin(false); setInEvents(false); switchDrive(d.key); }}
                     className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm text-left
-                                ${drive === d.key && !inBin ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-medium' : 'hover:bg-gray-50'}`}>
+                                ${drive === d.key && !inBin && !inEvents ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-medium' : 'hover:bg-gray-50'}`}>
               <Icon name={d.icon} /> <span className="truncate">{d.label}</span>
             </button>
           ))}
-          <button onClick={() => setInBin(true)}
+          <button onClick={() => { setInEvents(false); setInBin(true); }}
                   className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm text-left mt-1
                               ${inBin ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-medium' : 'hover:bg-gray-50'}`}>
             <Icon name="trash" /> <span>Bin</span>
           </button>
+          {eventAdmin && (
+            <button onClick={() => { setInBin(false); setInEvents(true); }}
+                    className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm text-left mt-1
+                                ${inEvents ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-medium' : 'hover:bg-gray-50'}`}>
+              <Icon name="calendar" /> <span>Events</span>
+            </button>
+          )}
         </nav>
 
         <div className="border-t border-[var(--line)]">
@@ -274,12 +282,14 @@ function Drive({ email, onSignedOut, toast }) {
       <main className="flex-1 p-6"
             onDragOver={e => { e.preventDefault(); setDropping(true); }}
             onDragLeave={() => setDropping(false)}
-            onDrop={e => { e.preventDefault(); setDropping(false); upload(e.dataTransfer.files); }}>
+            onDrop={e => { e.preventDefault(); setDropping(false); if (!inEvents) upload(e.dataTransfer.files); }}>
         <div className="flex items-center justify-between mb-4">
-          {inBin
+          {inEvents
+            ? <h2 className="text-sm font-medium">Events</h2>
+            : inBin
             ? <h2 className="text-sm font-medium">Bin</h2>
             : <Breadcrumb path={path} onNavigate={go} />}
-          <div className={`flex gap-2 ${inBin ? 'hidden' : ''}`}>
+          <div className={`flex gap-2 ${inBin || inEvents ? 'hidden' : ''}`}>
             <ViewToggle view={effectiveView} onChange={chooseView} />
             <button className="btn" onClick={newFolder}><Icon name="plus" /> New folder</button>
             <button className="btn" onClick={() => folderInput.current.click()} title="Upload a whole folder">
@@ -295,7 +305,7 @@ function Drive({ email, onSignedOut, toast }) {
           </div>
         </div>
 
-        {selected.size > 0 && !inBin && (
+        {selected.size > 0 && !inBin && !inEvents && (
           <div className="mb-3 flex items-center gap-3 px-4 py-2.5 card shadow-soft border-[var(--accent)]">
             <span className="text-sm font-medium">{selected.size} selected</span>
             <button className="btn !py-1.5 hover:!border-red-300 hover:!text-red-600" onClick={deleteSelected}>
@@ -305,7 +315,9 @@ function Drive({ email, onSignedOut, toast }) {
           </div>
         )}
 
-        <div className={`card shadow-soft overflow-hidden ${dropping && !inBin ? 'dropping' : ''}`}>
+        {inEvents && <Events toast={toast} />}
+
+        <div className={`card shadow-soft overflow-hidden ${dropping && !inBin ? 'dropping' : ''} ${inEvents ? 'hidden' : ''}`}>
           {inBin ? (
             <Bin drive={drive} toast={toast} onChanged={() => refresh()} />
           ) : (

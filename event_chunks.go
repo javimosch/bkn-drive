@@ -110,7 +110,7 @@ func sweepUploads() {
 }
 
 func uploadInit(w http.ResponseWriter, r *http.Request, ev *Event) {
-	if r.Method != http.MethodPost || !ev.Upload {
+	if r.Method != http.MethodPost || !ev.uploadsOpen() {
 		writeAPIErr(w, &apiError{Status: 403, Type: "forbidden", Message: "uploads are closed for this gallery"})
 		return
 	}

@@ -62,6 +62,9 @@ type Event struct {
 	Upload   bool   `json:"upload"`                   // visitors can add files
 	Delete   string `json:"delete"`                   // "none" | "own" | "any"
 	Confirm  int    `json:"delete_confirm,omitempty"` // confirmations before a delete: 1 or 2 (default 2)
+	Status   string `json:"status,omitempty"`         // "" or "open" | "closed" (view-only) | "archived" (link off, files kept)
+	ClosesAt string `json:"closes_at,omitempty"`      // YYYY-MM-DD: view-only from the start of that day (UTC)
+	Owner    string `json:"owner,omitempty"`          // who created it, for when several people manage events
 	Lang     string `json:"lang,omitempty"`           // default page language: "fr" (default) | "en"
 	PwSalt   string `json:"pw_salt,omitempty"`
 	PwHash   string `json:"pw_hash,omitempty"` // empty = no password
@@ -71,6 +74,33 @@ type Event struct {
 }
 
 func (e *Event) folder() string { return "/events/" + e.Slug }
+
+// state is what the event is RIGHT NOW: an explicit status, or open turned
+// closed by its closing date. Public routes act on this, never on the raw fields.
+func (e *Event) state() string {
+	switch e.Status {
+	case "archived":
+		return "archived"
+	case "closed":
+		return "closed"
+	}
+	if e.ClosesAt != "" {
+		if t, err := time.Parse("2006-01-02", e.ClosesAt); err == nil && !time.Now().UTC().Before(t) {
+			return "closed"
+		}
+	}
+	return "open"
+}
+
+// uploadsOpen and deleteMode are the settings after the state is applied: a
+// closed event takes no more files and loses nothing.
+func (e *Event) uploadsOpen() bool { return e.Upload && e.state() == "open" }
+func (e *Event) deleteMode() string {
+	if e.state() != "open" {
+		return "none"
+	}
+	return e.Delete
+}
 
 // eventStore is the config file plus the small amount of per-event state.
 type eventStore struct {
@@ -154,6 +184,41 @@ func (s *eventStore) all() []*Event {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Slug < out[j].Slug })
 	return out
+}
+
+// mutate edits the event list under the lock and saves it. The CLI edits the same
+// file, so it re-reads first, and re-reads after so this process sees its own write.
+func (s *eventStore) mutate(fn func(list []*Event) ([]*Event, error)) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.reload()
+	list := make([]*Event, 0, len(s.events))
+	for _, e := range s.events {
+		list = append(list, e)
+	}
+	sort.Slice(list, func(i, j int) bool { return list[i].Slug < list[j].Slug })
+	out, err := fn(list)
+	if err != nil {
+		return err
+	}
+	if err := s.save(out); err != nil {
+		return err
+	}
+	s.mtime = time.Time{} // force the next reload to pick the new file up
+	s.reload()
+	return nil
+}
+
+// setPassword stores a salted hash; an empty password clears it.
+func (e *Event) setPassword(pw string) {
+	if pw == "" {
+		e.PwSalt, e.PwHash = "", ""
+		return
+	}
+	salt := make([]byte, 8)
+	_, _ = rand.Read(salt)
+	e.PwSalt = hex.EncodeToString(salt)
+	e.PwHash = hashPw(e.PwSalt, pw)
 }
 
 func (s *eventStore) save(list []*Event) error {

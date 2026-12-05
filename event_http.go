@@ -23,6 +23,8 @@ var MaxEventUpload = int64(60) << 20
 // feature is off and says why, rather than half-working.
 func registerEvents(mux *http.ServeMux) {
 	evStore = newEventStore()
+	mux.HandleFunc("/api/events", handleEventsAPI)
+	mux.HandleFunc("/api/events/", handleEventsAPI)
 	var why string
 	svc, why = loadSvc()
 	if svc == nil {
@@ -63,7 +65,7 @@ func handleEvent(w http.ResponseWriter, r *http.Request) {
 	rest := strings.TrimPrefix(r.URL.Path, "/e/")
 	slug, sub, _ := strings.Cut(rest, "/")
 	ev := evStore.get(slug)
-	if ev == nil {
+	if ev == nil || ev.state() == "archived" { // archived: the link is off, as if it never existed
 		// Same answer for "no such event" and "bad slug": an event name is a
 		// secret of sorts, so do not confirm which ones exist.
 		http.NotFound(w, r)
@@ -135,8 +137,8 @@ func eventInfo(w http.ResponseWriter, r *http.Request, ev *Event) {
 	w.Header().Set("Cache-Control", "no-store")
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok": true, "title": ev.Title, "locked": !evStore.unlocked(r, ev),
-		"password": ev.PwHash != "", "view": ev.View, "upload": ev.Upload,
-		"delete": ev.Delete, "delete_confirm": deleteConfirms(ev), "max_bytes": MaxEventUpload, "lang": pageLang(ev), "feedback": feedbackURL() != "",
+		"password": ev.PwHash != "", "view": ev.View, "upload": ev.uploadsOpen(),
+		"delete": ev.deleteMode(), "closed": ev.state() != "open", "closes_at": ev.ClosesAt, "delete_confirm": deleteConfirms(ev), "max_bytes": MaxEventUpload, "lang": pageLang(ev), "feedback": feedbackURL() != "",
 		// the footer links to the base URL, unless this hostname serves galleries only
 		"home": os.Getenv("BKN_DRIVE_EVENTS_ONLY") == "", "portal": os.Getenv("BKN_DRIVE_PORTAL_LABEL"), "credit": creditHTML(),
 	})
@@ -312,7 +314,7 @@ func parseRange(h string, total int64) (start, end int64, ok bool) {
 }
 
 func eventUpload(w http.ResponseWriter, r *http.Request, ev *Event) {
-	if r.Method != http.MethodPost || !ev.Upload {
+	if r.Method != http.MethodPost || !ev.uploadsOpen() {
 		writeAPIErr(w, &apiError{Status: 403, Type: "forbidden", Message: "uploads are closed for this gallery"})
 		return
 	}
@@ -386,11 +388,12 @@ func eventDelete(w http.ResponseWriter, r *http.Request, ev *Event) {
 		return
 	}
 	uid := visitorID(w, r)
-	allowed := ev.Delete == "any" || (ev.Delete == "own" && evStore.ownerOf(ev.Slug, body.Name) == uid)
+	mode := ev.deleteMode()
+	allowed := mode == "any" || (mode == "own" && evStore.ownerOf(ev.Slug, body.Name) == uid)
 	// Every attempt is worth knowing about, allowed or not: a denied one is
 	// the signal that people expect to be able to delete.
 	vigieTrack(r, "/e/"+ev.Slug, "delete_attempt", uid, map[string]any{
-		"event": ev.Slug, "file": body.Name, "allowed": allowed, "mode": ev.Delete,
+		"event": ev.Slug, "file": body.Name, "allowed": allowed, "mode": mode,
 	})
 	if !allowed {
 		writeAPIErr(w, &apiError{Status: 403, Type: "forbidden", Message: "you cannot delete this"})

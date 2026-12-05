@@ -28,6 +28,8 @@ bkn-drive event rm spring-fair                         # settings only; files st
 | `--upload` / `--no-upload` | visitors can / cannot add files (default upload) |
 | `--delete none\|own\|any` | nobody / uploader only (cookie) / anyone (default own) |
 | `--delete-confirm 1\|2` | how many times the page asks before deleting (default 2). A guard against fat fingers, enforced by the page; who may delete is `--delete` |
+| `--status open\|closed\|archived` | open = normal; closed = view-only (no uploads, no deleting); archived = the link is switched off (404), files kept |
+| `--closes YYYY-MM-DD\|none` | closes the event by itself, from the start of that day (UTC) |
 | `--password X` | one shared password for the page (opt-in) |
 | `--lang fr\|en` | default page language (instance default `BKN_DRIVE_DEFAULT_LANG`, else en); visitors can switch on the page |
 
@@ -123,3 +125,25 @@ last confirmation in red. Deleted files go to the drive's bin (30 days) and can
 be restored by the owner. This applies to the event page only; the drive UI has
 its own rules. Every delete is reported to vigie as `delete_attempt` with
 `allowed: true`.
+
+## The Events view (in the app)
+
+Set `BKN_DRIVE_EVENT_ADMINS=you@example.org,other@example.org` and those accounts get an
+**Events** entry in the sidebar: every event with its link (copy / open), state, settings,
+file count and size; **New event**, **Edit**, **Close / Reopen**, **Archive / Restore**,
+and **Delete** (type the link name to confirm; optionally moves the photos to the bin).
+The same settings as the CLI, including visibility, upload and delete rules, password,
+language and an automatic closing date.
+
+- **Link names** are chosen by the organiser (`spring-fair-2027` is fine) and are unique across
+  the instance. Taking a name that exists returns 409 with free alternatives
+  (`spring-fair-2027-2`...). A name cannot change after creation, because the link people hold
+  would break. The link is the only protection: add a word nobody would guess, or set a
+  password, for an album that should stay private.
+- **States** are enforced on the server for every visitor request, not just hidden in the
+  page: a closed event refuses uploads and deletes; an archived event is a 404.
+- **Owners:** each event records who created it (`owner`). Today every admin manages every
+  event; `canManage` in `events_admin.go` is the one place to narrow that to owners when
+  several organisations share an instance.
+- The API behind it (`/api/events`) needs a signed-in admin, JSON bodies and a same-origin
+  request, since it uses the session cookie.

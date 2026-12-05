@@ -128,12 +128,12 @@ var T={fr:{add:"Ajouter des photos / vidéos",pw:"Mot de passe",go:"Entrer",wron
  none:"Aucune photo pour le moment. Soyez le premier !",ph:"photo(s)",vi:"vidéo(s)",del:"Supprimer",delq:"Supprimer ce fichier pour tout le monde ?",delq2:"Dernière confirmation : ce fichier va être supprimé pour tout le monde. Vous ne pourrez pas l’annuler vous-même.",cont:"Continuer",delyes:"Oui, supprimer",nodel:"La suppression est désactivée sur cette galerie. Si vous continuez, la tentative sera signalée aux organisateurs. Continuer ?",denied:"La suppression est désactivée sur cette galerie.",
  dl:"Télécharger",big:"trop volumineux",fail:"échec",done:"ajouté",ukn:"Cette galerie n’existe pas.",
  onlyup:"Vos envois sont enregistrés, mais cette galerie ne les affiche pas.",zone:"Glissez-déposez vos photos et vidéos ici, ou utilisez le bouton.",
- drop:"Déposez vos photos et vidéos ici",skip:"ignoré (ni photo ni vidéo)",retry:"nouvelle tentative…",home:"Accueil du drive",u:["o","Ko","Mo","Go"],dec:",",files:"fichiers",of:"sur",left:"restant",finishing:"finalisation…",waiting:"en attente",speed:"/s",used:"Espace utilisé",gal:"Cette galerie",full:"Espace presque plein",calc:"calcul…",fb:"Signaler un problème",fbt:"Signaler un problème",fbq:"Que s’est-il passé ? (appareil, photo ou vidéo concernée…)",fbc:"Votre e-mail, si vous voulez une réponse (facultatif)",fbs:"Envoyer",fbx:"Annuler",fbok:"Merci, votre message a bien été envoyé !",fbfail:"Impossible d’envoyer pour le moment, réessayez plus tard."},
+ drop:"Déposez vos photos et vidéos ici",skip:"ignoré (ni photo ni vidéo)",retry:"nouvelle tentative…",home:"Accueil du drive",closed:"Cet album est clos : consultation seule.",u:["o","Ko","Mo","Go"],dec:",",files:"fichiers",of:"sur",left:"restant",finishing:"finalisation…",waiting:"en attente",speed:"/s",used:"Espace utilisé",gal:"Cette galerie",full:"Espace presque plein",calc:"calcul…",fb:"Signaler un problème",fbt:"Signaler un problème",fbq:"Que s’est-il passé ? (appareil, photo ou vidéo concernée…)",fbc:"Votre e-mail, si vous voulez une réponse (facultatif)",fbs:"Envoyer",fbx:"Annuler",fbok:"Merci, votre message a bien été envoyé !",fbfail:"Impossible d’envoyer pour le moment, réessayez plus tard."},
  en:{add:"Add photos / videos",pw:"Password",go:"Enter",wrong:"Wrong password",locked:"This gallery is protected.",
  none:"No photos yet. Be the first!",ph:"photo(s)",vi:"video(s)",del:"Delete",delq:"Delete this file for everyone?",delq2:"Last confirmation: this file will be deleted for everyone. You will not be able to undo it yourself.",cont:"Continue",delyes:"Yes, delete",nodel:"Deleting is disabled on this gallery. If you continue, the attempt will be reported to the organisers. Continue?",denied:"Deleting is disabled on this gallery.",
  dl:"Download",big:"too large",fail:"failed",done:"added",ukn:"This gallery does not exist.",
  onlyup:"Your uploads are saved, but this gallery does not display them.",zone:"Drag and drop your photos and videos here, or use the button.",
- drop:"Drop your photos and videos here",skip:"skipped (not a photo or video)",retry:"retrying…",home:"Drive home",u:["B","KB","MB","GB"],dec:".",files:"files",of:"of",left:"left",finishing:"finishing…",waiting:"waiting",speed:"/s",used:"Space used",gal:"This gallery",full:"Space almost full",calc:"estimating…",fb:"Report a problem",fbt:"Report a problem",fbq:"What happened? (device, which photo or video…)",fbc:"Your email if you want a reply (optional)",fbs:"Send",fbx:"Cancel",fbok:"Thanks, your message was sent!",fbfail:"Could not send right now, please try again later."}};
+ drop:"Drop your photos and videos here",skip:"skipped (not a photo or video)",retry:"retrying…",home:"Drive home",closed:"This album is closed: view only.",u:["B","KB","MB","GB"],dec:".",files:"files",of:"of",left:"left",finishing:"finishing…",waiting:"waiting",speed:"/s",used:"Space used",gal:"This gallery",full:"Space almost full",calc:"estimating…",fb:"Report a problem",fbt:"Report a problem",fbq:"What happened? (device, which photo or video…)",fbc:"Your email if you want a reply (optional)",fbs:"Send",fbx:"Cancel",fbok:"Thanks, your message was sent!",fbfail:"Could not send right now, please try again later."}};
 /* Language: the visitor\u2019s own choice wins, then the event\u2019s language (French by default). */
 var L="fr",t=T.fr;
 function setLang(l,save){L=T[l]?l:"fr";t=T[L];document.documentElement.lang=L;
@@ -141,7 +141,7 @@ function setLang(l,save){L=T[l]?l:"fr";t=T[L];document.documentElement.lang=L;
   [].slice.call(document.querySelectorAll(".lang button")).forEach(function(b){b.classList.toggle("on",b.getAttribute("data-l")===L)});
   $("add").textContent=t.add;$("gt").textContent=t.locked;$("pw").placeholder=t.pw;$("gb").textContent=t.go;$("zt").textContent=t.zone;
   $("dt").textContent=t.drop;$("home").textContent=(info&&info.portal)||t.home;$("fb").textContent=t.fb;$("fbt").textContent=t.fbt;$("fbq").placeholder=t.fbq;$("fbc").placeholder=t.fbc;$("fbs").textContent=t.fbs;$("fbx").textContent=t.fbx;$("empty").textContent=t.none;
-  if(info){$("sub").textContent=info.view?"":t.onlyup;if(items.length)render();if(B)ovPaint();if(lastUse)paintUse(lastUse)}}
+  if(info){$("sub").textContent=info.closed?t.closed:(info.view?"":t.onlyup);if(items.length)render();if(B)ovPaint();if(lastUse)paintUse(lastUse)}}
 function savedLang(){try{return localStorage.getItem("ev_lang")}catch(e){return null}}
 var slug=location.pathname.split("/")[2],base="/e/"+slug+"/api/",info=null,items=[],cur=-1,sig="";
 function $(i){return document.getElementById(i)}
@@ -299,7 +299,7 @@ function paint(){
   if(it.kind==="video"){m=document.createElement("video");m.controls=true;m.autoplay=true;m.playsInline=true}else{m=document.createElement("img")}
   m.src=u;lb.insertBefore(m,lb.firstChild);
   /* "none" still shows the button: pressing it warns first, and the attempt is reported to the organisers */
-  var canDel=info.delete!=="own"||it.mine;
+  var canDel=!info.closed&&(info.delete!=="own"||it.mine);
   show("ld",canDel);$("ld").textContent=t.del;$("ldl").textContent=t.dl;$("ldl").href=u;$("ldl").setAttribute("download",it.name)}
 function close_(){zreset();lb.classList.remove("on");[].slice.call(lb.querySelectorAll("video")).forEach(function(v){v.pause()});[].slice.call(lb.querySelectorAll("img,video")).forEach(function(e){e.remove()})}
 function step(d){if(!items.length)return;cur=(cur+d+items.length)%items.length;paint()}

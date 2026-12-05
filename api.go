@@ -55,6 +55,12 @@ func writeAPIErr(w http.ResponseWriter, err error) {
 			}})
 		return
 	}
+	var se *suggestErr
+	if errors.As(err, &se) {
+		writeJSON(w, se.Status, map[string]any{"ok": false, "error": map[string]any{
+			"type": se.Type, "message": se.Message, "recoverable": true, "suggestions": se.Suggestions}})
+		return
+	}
 	var ae *apiError
 	if errors.As(err, &ae) {
 		status := ae.Status
@@ -217,6 +223,7 @@ func handleMe(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok": true, "signed_in": true, "email": sess.Email, "bkn": bkn.Public,
+		"event_admin":      isEventAdmin(sess.Email),
 		"max_upload_bytes": MaxUpload,
 	})
 }

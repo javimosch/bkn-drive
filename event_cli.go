@@ -1,8 +1,6 @@
 package main
 
 import (
-	"crypto/rand"
-	"encoding/hex"
 	"flag"
 	"fmt"
 	"time"
@@ -87,6 +85,8 @@ func applyEventFlags(ev *Event, args []string) {
 	view := fs.Bool("view", false, "visitors can see the gallery")
 	noUpload := fs.Bool("no-upload", false, "gallery is read-only")
 	upload := fs.Bool("upload", false, "visitors can upload")
+	status := fs.String("status", "", "open | closed (view-only) | archived (link off, files kept)")
+	closes := fs.String("closes", "", "YYYY-MM-DD: view-only from that day; 'none' clears it")
 	confirm := fs.Int("delete-confirm", 0, "confirmations before a delete: 1 or 2 (default 2)")
 	lang := fs.String("lang", "", "default page language: fr | en")
 	pw := fs.String("password", "", "require this one shared password")
@@ -102,6 +102,21 @@ func applyEventFlags(ev *Event, args []string) {
 		ev.Delete = *del
 	default:
 		die(ExitMissingArg, "invalid_delete", "--delete must be none, own or any", "--delete own")
+	}
+	switch *status {
+	case "":
+	case "open", "closed", "archived":
+		ev.Status = *status
+	default:
+		die(ExitMissingArg, "invalid_status", "--status must be open, closed or archived", "--status closed")
+	}
+	if *closes == "none" {
+		ev.ClosesAt = ""
+	} else if *closes != "" {
+		if _, err := time.Parse("2006-01-02", *closes); err != nil {
+			die(ExitMissingArg, "invalid_date", "--closes must be YYYY-MM-DD (or none)", "--closes 2027-01-15")
+		}
+		ev.ClosesAt = *closes
 	}
 	if *confirm != 0 {
 		if *confirm != 1 && *confirm != 2 {
@@ -128,20 +143,17 @@ func applyEventFlags(ev *Event, args []string) {
 		ev.Upload = false
 	}
 	if *noPw {
-		ev.PwSalt, ev.PwHash = "", ""
+		ev.setPassword("")
 	}
 	if *pw != "" {
-		salt := make([]byte, 8)
-		_, _ = rand.Read(salt)
-		ev.PwSalt = hex.EncodeToString(salt)
-		ev.PwHash = hashPw(ev.PwSalt, *pw)
+		ev.setPassword(*pw)
 	}
 }
 
 func eventJSON(e *Event) map[string]any {
 	return map[string]any{
 		"slug": e.Slug, "title": e.Title, "view": e.View, "upload": e.Upload,
-		"delete": e.Delete, "delete_confirm": deleteConfirms(e), "lang": pageLang(e), "password": e.PwHash != "", "path": "/e/" + e.Slug,
+		"delete": e.Delete, "state": e.state(), "closes_at": e.ClosesAt, "delete_confirm": deleteConfirms(e), "lang": pageLang(e), "password": e.PwHash != "", "path": "/e/" + e.Slug,
 	}
 }
 

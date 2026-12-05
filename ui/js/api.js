@@ -16,10 +16,15 @@ async function apiCall(path, options = {}) {
   if (!res.ok) {
     const err = new Error((body && body.error && body.error.message) || `request failed (${res.status})`);
     err.type = body && body.error && body.error.type;
+    err.suggestions = (body && body.error && body.error.suggestions) || [];
     err.status = res.status;
     throw err;
   }
   return body;
+}
+
+function jsonPost(body) {
+  return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
 }
 
 const api = {
@@ -30,6 +35,12 @@ const api = {
             body: JSON.stringify({ email, password, remember: !!remember }),
           }),
   logout: ()             => apiCall('/api/logout', { method: 'POST' }),
+
+  // Public event galleries (admins only; the server decides who).
+  events:      ()            => apiCall('/api/events'),
+  eventCreate: (body)        => apiCall('/api/events', jsonPost(body)),
+  eventUpdate: (slug, body)  => apiCall(`/api/events/${encodeURIComponent(slug)}`, jsonPost(body)),
+  eventDelete: (slug, body)  => apiCall(`/api/events/${encodeURIComponent(slug)}/delete`, jsonPost(body)),
 
   drive:  (input)        => apiCall('/api/drive', {
             method: 'POST',
