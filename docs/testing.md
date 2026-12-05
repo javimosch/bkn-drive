@@ -1,0 +1,65 @@
+# Testing
+
+## What runs where
+
+| Check | How | Needs |
+|---|---|---|
+| format, vet, build | `gofmt -l .`, `go vet ./...`, `./build.sh` | Go |
+| unit tests | `go test -race ./...` | Go |
+| UI syntax check | part of `go test`: every `ui/js/**` file is parsed as JSX (`ui_syntax_test.go`), with a broken file as a negative control | Go |
+| page boot smoke test | part of `go test`: the public event page's script is **run** against a stand-in browser built from the page's own markup (`event_page_boot_test.go`) | Go |
+| isolation tests | against a **real bkn** (`isolation_test.go`, harness in `integration_test.go`) | a bkn binary |
+| generic guard | `scripts/check-generic.sh` | `GENERIC_GUARD_TERMS` |
+
+The UI parser (esbuild) and the script engine (goja) are **test-only** dependencies: they are not linked into the shipped binary, which still has no dependencies.
+
+## Running the isolation tests
+
+They start a throwaway bkn, create two tenants (an org, a group drive, an admin, a member and a reader each), and assert what must never cross between them. They skip unless both variables are set:
+
+```sh
+BKN_BIN=/path/to/bkn \
+BKN_EXAMPLES=/path/to/bkn/examples/drive \
+go test -run 'Isolation|Roles|Personal|SignInGuards|EventsAdminAPI' -v ./...
+```
+
+CI builds bkn from the commit pinned in `.github/workflows/ci.yml` (`BKN_REF`) and runs exactly this. Bump the pin deliberately, after running the suite against the new commit.
+
+What the matrix asserts:
+
+- a member of tenant A cannot read, list, download, preview, upload to, change, share, link or empty the bin of tenant B's drive, cannot list B's groups, and the refusals do not leak B's file names; B's drive is unchanged afterwards;
+- inside a tenant a `reader` can read but not write, and a `member` can do both;
+- personal drives are private to their owner;
+- unauthenticated calls are refused; the events service account cannot sign in with a password; sign-in by link is off unless enabled (and works when enabled, as a positive control);
+- the events admin API is limited to the allowlist.
+
+## Checking that the tests can fail
+
+A guard that no test notices is not tested. When you add or change a guard, break it on purpose and confirm the matching test fails, then restore it. The guards covered so far, each verified this way:
+
+| Broken on purpose | Failing test |
+|---|---|
+| the service account may sign in with a password (`api.go`) | `TestSignInGuards` |
+| any signed-in user may manage events (`events_admin.go`) | `TestEventsAdminAPIRequiresTheAllowlist` |
+| sign-in by link enabled although not configured (`urllogin.go`) | `TestSignInGuards` |
+| a group drive open to everybody (bkn `drive.js`, `access()`) | `TestIsolationBetweenTenants`, `TestRolesInsideATenant` |
+| readers can write (bkn `drive.js`) | `TestRolesInsideATenant` |
+| personal drives open to everybody (bkn `drive.js`) | `TestPersonalDrivesArePrivate` |
+
+The last three are in bkn's drive script, which is where tenant isolation is actually enforced: bkn-drive's tests exist so that a change in that script (or a bkn upgrade) cannot silently weaken it.
+
+## The generic guard
+
+This repository must not name any organisation, domain, host or real event link. `scripts/check-generic.sh` fails when a configured regular expression matches the tracked files (and, with `--range`, the commit messages in a range). It prints `FILE:LINE` only, never the matching text, because CI logs are public and the match is exactly what is being kept out.
+
+The expression lives in a repository secret, `GENERIC_GUARD_TERMS`, so that the list itself is not published:
+
+```sh
+gh secret set GENERIC_GUARD_TERMS --repo <owner>/<repo>     # paste the regex, e.g. name1|name2|host\.example
+```
+
+Secrets are not available to pull requests from forks, and the check then reports that it was skipped. Run it locally the same way:
+
+```sh
+GENERIC_GUARD_TERMS='name1|name2' ./scripts/check-generic.sh --range origin/master..HEAD
+```

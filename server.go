@@ -31,15 +31,9 @@ type Status struct {
 
 var serverStatus Status
 
-func startServer(host string, port int) {
-	serverStatus = Status{
-		Status:    "running",
-		Port:      port,
-		Version:   Version,
-		StartTime: time.Now(),
-	}
-	boundHost = host
-
+// buildMux registers every route. It is separate from startServer so tests can
+// serve the real routes on their own listener.
+func buildMux() *http.ServeMux {
 	mux := http.NewServeMux()
 
 	// Daemon lifecycle routes (cli-daemon-spec §2, §3).
@@ -91,6 +85,19 @@ func startServer(host string, port int) {
 		fmt.Fprintf(os.Stderr, "[auto-login] enabled for %s via /?k=<key>\n", auto.Email)
 	}
 	mux.HandleFunc("/", handleAutoLogin(handleURLLogin(rootHandler(uiSub, http.FileServer(http.FS(uiSub))))))
+	return mux
+}
+
+func startServer(host string, port int) {
+	serverStatus = Status{
+		Status:    "running",
+		Port:      port,
+		Version:   Version,
+		StartTime: time.Now(),
+	}
+	boundHost = host
+
+	mux := buildMux()
 
 	// net.JoinHostPort, not ":port": the bare form binds every interface, so a
 	// server told to serve localhost would still be reachable from the whole
