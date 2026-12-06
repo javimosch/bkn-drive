@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -47,17 +46,8 @@ func adminSession(w http.ResponseWriter, r *http.Request) (string, bool) {
 		writeAPIErr(w, &apiError{Status: 403, Type: "forbidden", Message: "you cannot manage events"})
 		return "", false
 	}
-	if r.Method != http.MethodGet {
-		if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
-			writeAPIErr(w, &apiError{Status: 415, Type: "validation_error", Message: "send JSON"})
-			return "", false
-		}
-		if o := r.Header.Get("Origin"); o != "" {
-			if u, err := url.Parse(o); err != nil || u.Host != r.Host {
-				writeAPIErr(w, &apiError{Status: 403, Type: "forbidden", Message: "cross-site request refused"})
-				return "", false
-			}
-		}
+	if r.Method != http.MethodGet && !sameOriginJSON(w, r) {
+		return "", false
 	}
 	if ok, retry := apiByIP.allow(clientIP(r)); !ok {
 		tooMany(w, retry, "too many requests")

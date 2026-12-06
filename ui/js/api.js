@@ -35,6 +35,7 @@ const api = {
             body: JSON.stringify({ email, password, remember: !!remember }),
           }),
   logout: ()             => apiCall('/api/logout', { method: 'POST' }),
+  changePassword: (current, next) => apiCall('/api/password', jsonPost({ current, new: next })),
 
   // Public event galleries (admins only; the server decides who).
   events:      ()            => apiCall('/api/events'),

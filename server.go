@@ -62,6 +62,7 @@ func buildMux() *http.ServeMux {
 	mux.HandleFunc("/api/logout", handleLogout)
 	mux.HandleFunc("/api/_reset-limits", handleResetLimits) // loopback only
 	mux.HandleFunc("/api/me", handleMe)
+	mux.HandleFunc("/api/password", throttled(handlePassword))
 	mux.HandleFunc("/api/drive", throttled(handleDrive))
 	mux.HandleFunc("/api/upload", throttled(handleUpload))
 	mux.HandleFunc("/api/download", throttled(handleDownload))

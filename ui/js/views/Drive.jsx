@@ -21,6 +21,7 @@ function Drive({ email, superadmin, onSignedOut, toast }) {
   const [selected, setSelected] = React.useState(new Set());
   const [inBin, setInBin] = React.useState(false);
   const [inEvents, setInEvents] = React.useState(false);
+  const [passwordOpen, setPasswordOpen] = React.useState(false);
 
   const refresh = React.useCallback(async (d = drive, p = path) => {
     setBusy(true);
@@ -273,9 +274,14 @@ function Drive({ email, superadmin, onSignedOut, toast }) {
         </div>
         <div className="border-t border-[var(--line)] px-4 py-3 flex items-center justify-between">
           <span className="text-xs text-gray-500 truncate" title={email}>{email}</span>
-          <button className="text-gray-400 hover:text-[var(--ink)]" title="Sign out" onClick={signOut}>
-            <Icon name="logout" />
-          </button>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button className="text-gray-400 hover:text-[var(--ink)]" title="Change password" onClick={() => setPasswordOpen(true)}>
+              <Icon name="key" />
+            </button>
+            <button className="text-gray-400 hover:text-[var(--ink)]" title="Sign out" onClick={signOut}>
+              <Icon name="logout" />
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -346,6 +352,11 @@ function Drive({ email, superadmin, onSignedOut, toast }) {
           </>
           )}
         </div>
+
+        {passwordOpen && (
+          <PasswordForm toast={toast} onClose={() => setPasswordOpen(false)}
+                        onSignedOut={() => { setPasswordOpen(false); onSignedOut(); }} />
+        )}
 
         {sharing && (
           <Share file={sharing} drive={drive} toast={toast} onClose={() => setSharing(null)} />

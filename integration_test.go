@@ -105,6 +105,8 @@ func newITEnv(t *testing.T) *itEnv {
 	loginByIP.reset()
 	loginByAccount.reset()
 	apiByIP.reset()
+	passwordByAccount.reset()
+	resetConfigCache()
 	e.web = httptest.NewServer(buildMux())
 	t.Cleanup(e.web.Close)
 	return e

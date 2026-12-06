@@ -40,7 +40,7 @@ They start a throwaway bkn, create two tenants (an org, a group drive, an admin,
 ```sh
 BKN_BIN=/path/to/bkn \
 BKN_EXAMPLES=/path/to/bkn/examples/drive \
-go test -run 'Isolation|Roles|Personal|SignInGuards|EventsAdminAPI' -v ./...
+go test -run 'Isolation|Roles|Personal|SignInGuards|EventsAdminAPI|Password|OtherSessions' -v ./...
 ```
 
 CI builds bkn from the commit pinned in `.github/workflows/ci.yml` (`BKN_REF`) and runs exactly this. Bump the pin deliberately, after running the suite against the new commit.
@@ -65,6 +65,15 @@ A guard that no test notices is not tested. When you add or change a guard, brea
 | a group drive open to everybody (bkn `drive.js`, `access()`) | `TestIsolationBetweenTenants`, `TestRolesInsideATenant` |
 | readers can write (bkn `drive.js`) | `TestRolesInsideATenant` |
 | personal drives open to everybody (bkn `drive.js`) | `TestPersonalDrivesArePrivate` |
+| a wrong current password treated like an expired session (`password.go`) | `TestPasswordChangeEndToEnd` |
+| the session is not re-established after a password change | `TestPasswordChangeEndToEnd` |
+| minimum password length not enforced | `TestPasswordEndpointRefusals`, `TestPasswordMinimumFollowsTheInstanceConfig` |
+| the service account may change its password | `TestPasswordEndpointRefusals` |
+| other sessions never dropped when the policy says so | `TestOtherSessionsFollowThePolicy` |
+| cross-site request guard removed | `TestPasswordEndpointRefusals` |
+| no limit on password guesses | `TestPasswordGuessingIsLimited` |
+| the instance minimum may go below bkn's floor | `TestConfigFloorAndDefaults` |
+| the minimum shown to the UI differs from the one enforced | `TestPasswordMinimumFollowsTheInstanceConfig` |
 
 The last three are in bkn's drive script, which is where tenant isolation is actually enforced: bkn-drive's tests exist so that a change in that script (or a bkn upgrade) cannot silently weaken it.
 
