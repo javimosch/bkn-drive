@@ -255,3 +255,39 @@ func handleForgot(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
+
+// handleMembers carries the member-management script: list the groups I own, change a role,
+// remove someone. The script decides who may; this only forwards the caller's own session.
+func handleMembers(w http.ResponseWriter, r *http.Request) {
+	var input map[string]any
+	switch r.Method {
+	case http.MethodGet:
+		input = map[string]any{"op": "list"}
+	case http.MethodPost:
+		if !sameOriginJSON(w, r) {
+			return
+		}
+		if json.NewDecoder(io.LimitReader(r.Body, 1<<14)).Decode(&input) != nil || input == nil {
+			writeAPIErr(w, &apiError{Status: 400, Type: "validation_error", Message: "body must be JSON"})
+			return
+		}
+		if op, _ := input["op"].(string); op != "role" && op != "remove" {
+			writeAPIErr(w, &apiError{Status: 400, Type: "validation_error", Message: "op must be role or remove"})
+			return
+		}
+	default:
+		http.NotFound(w, r)
+		return
+	}
+	withBkn(w, r, func(token string) error {
+		value, err := bkn.RunScript("drive-members", token, input)
+		if err != nil {
+			return err
+		}
+		var out map[string]any
+		_ = json.Unmarshal(value, &out)
+		w.Header().Set("Cache-Control", "no-store")
+		writeJSON(w, http.StatusOK, out)
+		return nil
+	})
+}

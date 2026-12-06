@@ -40,7 +40,7 @@ They start a throwaway bkn, create two tenants (an org, a group drive, an admin,
 ```sh
 BKN_BIN=/path/to/bkn \
 BKN_EXAMPLES=/path/to/bkn/examples/drive \
-go test -run 'Isolation|Roles|Personal|SignInGuards|EventsAdminAPI|Password|OtherSessions|Invite|Reset|Mail|Forgot|GroupOwner|Unreachable|Tenant' -v ./...
+go test -run 'Isolation|Roles|Personal|SignInGuards|EventsAdminAPI|Password|OtherSessions|Invite|Reset|Mail|Forgot|GroupOwner|Unreachable|Tenant|Members|LastOwner|OperatorManages' -v ./...
 ```
 
 CI builds bkn from the commit pinned in `.github/workflows/ci.yml` (`BKN_REF`) and runs exactly this. Bump the pin deliberately, after running the suite against the new commit.
@@ -99,6 +99,14 @@ A guard that no test notices is not tested. When you add or change a guard, brea
 | a tenant dry run writes | `TestTenantCreateIsIdempotentAndComplete`, `TestTenantRefusals` |
 | running tenant create twice is not idempotent | `TestTenantCreateIsIdempotentAndComplete` |
 | a group owner can make an invitee an organisation admin | `TestTenantRefusals` |
+| any member may manage a group's people | `TestMembersVisibilityAndPermissions` |
+| the events service account is listed or can be changed | `TestMembersVisibilityAndPermissions` |
+| the last owner can be demoted | `TestLastOwnerCannotBeRemovedOrDemoted` |
+| the last owner can be removed (also by the operator) | `TestLastOwnerCannotBeRemovedOrDemoted`, `TestOperatorManagesAnyGroupWithTheSameGuards` |
+| a person who is not in the group can be targeted | `TestMembersVisibilityAndPermissions` |
+| roles are not validated | `TestMembersVisibilityAndPermissions` |
+| the member list is not scoped to the groups you own | `TestMembersVisibilityAndPermissions` |
+| a UI view's script is missing from the page | `TestEveryUIComponentIsLoadedByThePage` |
 
 The last three are in bkn's drive script, which is where tenant isolation is actually enforced: bkn-drive's tests exist so that a change in that script (or a bkn upgrade) cannot silently weaken it.
 

@@ -21,6 +21,10 @@ function Drive({ email, superadmin, onSignedOut, toast }) {
   const [selected, setSelected] = React.useState(new Set());
   const [inBin, setInBin] = React.useState(false);
   const [inEvents, setInEvents] = React.useState(false);
+  const [inMembers, setInMembers] = React.useState(false);
+  const [ownsGroup, setOwnsGroup] = React.useState(false);
+  // the Members entry exists only for people who own a shared drive
+  React.useEffect(() => { api.members().then(m => setOwnsGroup((m.groups || []).length > 0)).catch(() => {}); }, []);
   const [passwordOpen, setPasswordOpen] = React.useState(false);
 
   const refresh = React.useCallback(async (d = drive, p = path) => {
@@ -249,19 +253,26 @@ function Drive({ email, superadmin, onSignedOut, toast }) {
 
         <nav className="p-2 flex-1">
           {drives.map(d => (
-            <button key={d.key} onClick={() => { setInBin(false); setInEvents(false); switchDrive(d.key); }}
+            <button key={d.key} onClick={() => { setInBin(false); setInEvents(false); setInMembers(false); switchDrive(d.key); }}
                     className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm text-left
-                                ${drive === d.key && !inBin && !inEvents ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-medium' : 'hover:bg-gray-50'}`}>
+                                ${drive === d.key && !inBin && !inEvents && !inMembers ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-medium' : 'hover:bg-gray-50'}`}>
               <Icon name={d.icon} /> <span className="truncate">{d.label}</span>
             </button>
           ))}
-          <button onClick={() => { setInEvents(false); setInBin(true); }}
+          <button onClick={() => { setInEvents(false); setInMembers(false); setInBin(true); }}
                   className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm text-left mt-1
                               ${inBin ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-medium' : 'hover:bg-gray-50'}`}>
             <Icon name="trash" /> <span>Bin</span>
           </button>
+          {ownsGroup && (
+            <button onClick={() => { setInBin(false); setInEvents(false); setInMembers(true); }}
+                    className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm text-left mt-1
+                                ${inMembers ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-medium' : 'hover:bg-gray-50'}`}>
+              <Icon name="users" /> <span>Members</span>
+            </button>
+          )}
           {superadmin && (
-            <button onClick={() => { setInBin(false); setInEvents(true); }}
+            <button onClick={() => { setInBin(false); setInMembers(false); setInEvents(true); }}
                     className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm text-left mt-1
                                 ${inEvents ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-medium' : 'hover:bg-gray-50'}`}>
               <Icon name="calendar" /> <span>Events</span>
@@ -288,14 +299,16 @@ function Drive({ email, superadmin, onSignedOut, toast }) {
       <main className="flex-1 p-6"
             onDragOver={e => { e.preventDefault(); setDropping(true); }}
             onDragLeave={() => setDropping(false)}
-            onDrop={e => { e.preventDefault(); setDropping(false); if (!inEvents) upload(e.dataTransfer.files); }}>
+            onDrop={e => { e.preventDefault(); setDropping(false); if (!inEvents && !inMembers) upload(e.dataTransfer.files); }}>
         <div className="flex items-center justify-between mb-4">
-          {inEvents
+          {inMembers
+            ? <h2 className="text-sm font-medium">Members</h2>
+            : inEvents
             ? <h2 className="text-sm font-medium">Events</h2>
             : inBin
             ? <h2 className="text-sm font-medium">Bin</h2>
             : <Breadcrumb path={path} onNavigate={go} />}
-          <div className={`flex gap-2 ${inBin || inEvents ? 'hidden' : ''}`}>
+          <div className={`flex gap-2 ${inBin || inEvents || inMembers ? 'hidden' : ''}`}>
             <ViewToggle view={effectiveView} onChange={chooseView} />
             <button className="btn" onClick={newFolder}><Icon name="plus" /> New folder</button>
             <button className="btn" onClick={() => folderInput.current.click()} title="Upload a whole folder">
@@ -311,7 +324,7 @@ function Drive({ email, superadmin, onSignedOut, toast }) {
           </div>
         </div>
 
-        {selected.size > 0 && !inBin && !inEvents && (
+        {selected.size > 0 && !inBin && !inEvents && !inMembers && (
           <div className="mb-3 flex items-center gap-3 px-4 py-2.5 card shadow-soft border-[var(--accent)]">
             <span className="text-sm font-medium">{selected.size} selected</span>
             <button className="btn !py-1.5 hover:!border-red-300 hover:!text-red-600" onClick={deleteSelected}>
@@ -322,8 +335,9 @@ function Drive({ email, superadmin, onSignedOut, toast }) {
         )}
 
         {inEvents && <Events toast={toast} />}
+        {inMembers && <Members toast={toast} />}
 
-        <div className={`card shadow-soft overflow-hidden ${dropping && !inBin ? 'dropping' : ''} ${inEvents ? 'hidden' : ''}`}>
+        <div className={`card shadow-soft overflow-hidden ${dropping && !inBin ? 'dropping' : ''} ${inEvents || inMembers ? 'hidden' : ''}`}>
           {inBin ? (
             <Bin drive={drive} toast={toast} onChanged={() => refresh()} />
           ) : (

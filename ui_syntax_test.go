@@ -53,3 +53,23 @@ func TestUISyntaxCheckCatchesBrokenJSX(t *testing.T) {
 		t.Fatal("the parser rejected valid JSX")
 	}
 }
+
+// A view whose script tag is missing from index.html does not fail loudly: the app just
+// throws "Members is not defined" when someone clicks it. Every component file must be loaded.
+func TestEveryUIComponentIsLoadedByThePage(t *testing.T) {
+	page, err := os.ReadFile("ui/index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, dir := range []string{"ui/js/components", "ui/js/views"} {
+		files, _ := filepath.Glob(dir + "/*.jsx")
+		if len(files) == 0 {
+			t.Fatalf("no components found in %s", dir)
+		}
+		for _, f := range files {
+			if !strings.Contains(string(page), "/"+strings.TrimPrefix(f, "ui/")) {
+				t.Errorf("%s is not loaded by ui/index.html", f)
+			}
+		}
+	}
+}

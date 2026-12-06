@@ -34,6 +34,7 @@ hook() { # name script [flags]
 script drive-register    "$S/drive-register.js"    --run-access user
 MAILNET="${BKN_DRIVE_MAIL_HOST:-api.resend.com}"
 script drive-invite      "$S/drive-invite.js"      --run-access user --allow-net "$MAILNET" --timeout 20000
+script drive-members     "$S/drive-members.js"     --run-access user
 script drive-tenant      "$S/drive-tenant.js"
 script drive-invite-hook "$S/drive-invite-hook.js" --allow-net "$MAILNET" --timeout 20000
 # public: the invitation token is the credential, and the rate limit is load-bearing

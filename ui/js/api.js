@@ -39,6 +39,12 @@ const api = {
   changePassword: (current, next) => apiCall('/api/password', jsonPost({ current, new: next })),
 
   // Public event galleries (admins only; the server decides who).
+  members:       ()                       => apiCall('/api/members'),
+  memberRole:    (group, email, role)     => apiCall('/api/members', jsonPost({ op: 'role', group, email, role })),
+  memberRemove:  (group, email)           => apiCall('/api/members', jsonPost({ op: 'remove', group, email })),
+  invites:       ()                       => apiCall('/api/invites'),
+  invite:        (group, email, role)     => apiCall('/api/invites', jsonPost({ group, email, role, send: true })),
+  inviteRevoke:  (id)                     => apiCall('/api/invites/revoke', jsonPost({ id })),
   events:      ()            => apiCall('/api/events'),
   eventCreate: (body)        => apiCall('/api/events', jsonPost(body)),
   eventUpdate: (slug, body)  => apiCall(`/api/events/${encodeURIComponent(slug)}`, jsonPost(body)),

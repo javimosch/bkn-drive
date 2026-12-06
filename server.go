@@ -69,6 +69,7 @@ func buildMux() *http.ServeMux {
 	mux.HandleFunc("/api/invite/peek", handleInvitePeek)
 	mux.HandleFunc("/api/invite/accept", handleInviteAccept)
 	mux.HandleFunc("/api/forgot", handleForgot)
+	mux.HandleFunc("/api/members", throttled(handleMembers))
 	mux.HandleFunc("/api/invites", throttled(handleInvites))
 	mux.HandleFunc("/api/invites/", throttled(handleInvites))
 	mux.HandleFunc("/api/drive", throttled(handleDrive))

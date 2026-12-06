@@ -32,3 +32,18 @@ bkn-drive tenant show spring-fair-org
 Tenants are isolated by bkn's organisations and the group drive's membership. The [isolation tests](testing.md) check, against a real bkn, that one tenant can neither see nor touch another's files, members, invitations or quota.
 
 The `drive-tenant` script runs for the operator only. It checks that itself as well as relying on bkn's default, and a test installs it with the widest access to prove that check holds. A tenant admin can invite people into their own group, but can never make anyone an administrator of the organisation: only the operator can.
+
+## Members (for tenant admins)
+
+People who own a shared drive get a **Members** entry in the app (others do not see it). There they can:
+
+- see who is in each drive they own, with roles (**Owner** manages people, **Member** reads and writes, **Reader** reads only);
+- change a role or remove someone;
+- **invite by email**: an email with the link is sent when delivery is set up, otherwise the link is shown once to pass on yourself; pending invitations can be cancelled.
+
+Rules enforced inside bkn, not by the page:
+
+- only an owner of a group can manage it, and never another tenant's;
+- the **last owner** can be neither demoted nor removed (a drive nobody can manage), by anyone, operator included;
+- the events **service account** is invisible and cannot be changed;
+- removing someone takes away their access to that drive; their account stays (it may belong to other drives), and an operator can delete it.
