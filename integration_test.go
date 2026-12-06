@@ -94,6 +94,7 @@ func newITEnv(t *testing.T) *itEnv {
 	e.cli("", "script", "create", "drive-link", "--file", filepath.Join(examples, "drive-link.js"))
 	e.cli("", "script", "create", "drive-register", "--file", "bkn-scripts/drive-register.js", "--run-access", "user")
 	e.cli("", "script", "create", "drive-invite", "--file", "bkn-scripts/drive-invite.js", "--run-access", "user", "--allow-net", "127.0.0.1", "--timeout", "20000")
+	e.cli("", "script", "create", "drive-tenant", "--file", "bkn-scripts/drive-tenant.js", "--run-access", "user") // widest access, so the script's own operator check is what is tested
 	e.cli("", "script", "create", "drive-invite-hook", "--file", "bkn-scripts/drive-invite-hook.js", "--allow-net", "127.0.0.1", "--timeout", "20000")
 	e.cli("", "hooks", "create", "drive-invite", "--script", "drive-invite-hook", "--max-bytes", "4096", "--rate-limit", "600")
 	e.cli("", "hooks", "create", "drive-upload", "--script", "drive-upload", "--max-bytes", "20000000", "--rate-limit", "600")

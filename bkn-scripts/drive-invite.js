@@ -168,7 +168,8 @@ function opCreate(input, c) {
 
   if (kind === "invite" && group) {
     if (org) {
-      try { bkn.auth.addMember(org, user.id, "member"); } catch (e) { /* already a member */ }
+      // only the operator may make the invited person an admin of the organisation (a tenant's first admin)
+      try { bkn.auth.addMember(org, user.id, operator && input.org_admin ? "admin" : "member"); } catch (e) { /* already a member */ }
     }
     bkn.store.put(MEMBERS, { group: group, user: user.id, role: role, added_at: bkn.now() }, group + ":" + user.id);
   }

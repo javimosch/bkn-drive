@@ -47,6 +47,8 @@ func main() {
 		handleEventCmd(os.Args[2:])
 	case "config":
 		handleConfigCmd(os.Args[2:])
+	case "tenant":
+		handleTenantCmd(os.Args[2:])
 	case "invite":
 		handleInviteCmd(os.Args[2:])
 	case "guide":
@@ -204,6 +206,7 @@ func printHelp() {
 	fmt.Fprintln(e, "  daemon stop [--port N]        stop the background server")
 	fmt.Fprintln(e, "  daemon status [--port N]      report background server status")
 	fmt.Fprintln(e, "  event create|set|list|rm      manage public event galleries (/e/<slug>)")
+	fmt.Fprintln(e, "  tenant create|list|show       set up and inspect tenants; needs the admin token file")
 	fmt.Fprintln(e, "  invite create|list|revoke     invite people (and password resets); needs the admin token file")
 	fmt.Fprintln(e, "  config get|set k=v ...        instance policy (password_min, revoke_other_sessions); needs the admin token file")
 	fmt.Fprintln(e, "  guide [--human]               the embedded operator guide")
