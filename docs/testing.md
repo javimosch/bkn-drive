@@ -40,7 +40,7 @@ They start a throwaway bkn, create two tenants (an org, a group drive, an admin,
 ```sh
 BKN_BIN=/path/to/bkn \
 BKN_EXAMPLES=/path/to/bkn/examples/drive \
-go test -run 'Isolation|Roles|Personal|SignInGuards|EventsAdminAPI|Password|OtherSessions' -v ./...
+go test -run 'Isolation|Roles|Personal|SignInGuards|EventsAdminAPI|Password|OtherSessions|Invite|Reset' -v ./...
 ```
 
 CI builds bkn from the commit pinned in `.github/workflows/ci.yml` (`BKN_REF`) and runs exactly this. Bump the pin deliberately, after running the suite against the new commit.
@@ -74,6 +74,20 @@ A guard that no test notices is not tested. When you add or change a guard, brea
 | no limit on password guesses | `TestPasswordGuessingIsLimited` |
 | the instance minimum may go below bkn's floor | `TestConfigFloorAndDefaults` |
 | the minimum shown to the UI differs from the one enforced | `TestPasswordMinimumFollowsTheInstanceConfig` |
+| invitation hook: expiry not checked | `TestInviteExpiryRevocationAndReissue` |
+| invitation hook: revoked invitations still work | `TestInviteExpiryRevocationAndReissue`, `TestRevokingAResetNeverDeletesTheAccount` |
+| invitation hook: no atomic claim, so two simultaneous uses both win | `TestInviteTokenIsSingleUseUnderRace` |
+| invitation hook: password policy not enforced | `TestInviteLifecycle` |
+| invitation hook: the service account can get a password | `TestInviteHookRefusesTheServiceAccountToo` |
+| anyone may invite into any group | `TestTenantAdminInvites` |
+| a group owner may issue a password reset (account takeover) | `TestTenantAdminInvites` |
+| the service account may be invited | `TestTenantAdminInvites`, `TestPasswordResetInvites` |
+| another tenant's pending invitation can be taken over | `TestTenantAdminInvites` |
+| invitation lists are not scoped to your groups | `TestTenantAdminInvites` |
+| anyone may revoke any invitation | `TestTenantAdminInvites` |
+| revoking a reset deletes the real account | `TestRevokingAResetNeverDeletesTheAccount` |
+| the invitation page may be cached or leak a referrer | `TestInvitePageLeaksNothing` |
+| accepting an invitation does not sign the person in | `TestInviteLifecycle` |
 
 The last three are in bkn's drive script, which is where tenant isolation is actually enforced: bkn-drive's tests exist so that a change in that script (or a bkn upgrade) cannot silently weaken it.
 

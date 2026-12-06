@@ -63,6 +63,13 @@ func buildMux() *http.ServeMux {
 	mux.HandleFunc("/api/_reset-limits", handleResetLimits) // loopback only
 	mux.HandleFunc("/api/me", handleMe)
 	mux.HandleFunc("/api/password", throttled(handlePassword))
+
+	// Invitations: the page and its public API, and the endpoints for people who own a group.
+	mux.HandleFunc("/invite/", handleInvitePage)
+	mux.HandleFunc("/api/invite/peek", handleInvitePeek)
+	mux.HandleFunc("/api/invite/accept", handleInviteAccept)
+	mux.HandleFunc("/api/invites", throttled(handleInvites))
+	mux.HandleFunc("/api/invites/", throttled(handleInvites))
 	mux.HandleFunc("/api/drive", throttled(handleDrive))
 	mux.HandleFunc("/api/upload", throttled(handleUpload))
 	mux.HandleFunc("/api/download", throttled(handleDownload))
