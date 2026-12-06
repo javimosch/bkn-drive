@@ -59,3 +59,23 @@ It is idempotent: it creates what is missing and updates what exists, so running
 ## Settings
 
 `password_min` (see [accounts](accounts.md)) is read by the hook from the same bkn entry the web server uses, so the page and the hook cannot disagree. `BKN_DRIVE_DEFAULT_LANG` (`fr` or `en`) chooses the language of the invitation page.
+
+## Email delivery and "forgot password"
+
+Optional. Without it, invitations still work: the operator or group owner gets the link and passes it on.
+
+With it, the scripts inside bkn send the link by email through [Resend](https://resend.com), and the sign-in page gets a **Forgot your password?** link.
+
+Configure one **encrypted** entry in bkn (never in a file in this repo, never in the web server's environment):
+
+```sh
+echo '{"key":"re_...","from":"no-reply@example.org","link_base":"https://drive.example.org","lang":"fr"}' \
+  | bkn kv set drive.mail --type encrypted --stdin
+```
+
+- `key`, `from`, `link_base` are required; `lang` is `fr` or `en` (default `en`); `api` overrides the provider URL (used by the tests).
+- The scripts may reach only the mail host (`api.resend.com` by default; `BKN_DRIVE_MAIL_HOST` at install time). bkn refuses private addresses unless its operator allows them.
+- Send with `bkn-drive invite create ... --send`, or `"send": true` from the app's API. If the provider is down or refuses, `emailed` is `false` and the invitation still exists: the link is returned as usual.
+- A group owner can have at most 20 invitation emails sent per hour.
+
+**Forgot password**: `POST /api/forgot {email}`. The reply is identical whether or not the address has an account, an unknown address does comparable outbound work so timing does not tell either, and the reset token goes only to the mailbox (it never passes through the web server). One request per address per 10 minutes; the link works once and lasts one hour; the events service account is never mailed. Using the link ends every session of the account.

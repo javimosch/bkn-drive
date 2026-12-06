@@ -17,7 +17,7 @@ BKN="${BKN_BIN:-bkn}"
 script() { # name file [flags for create]
   name=$1; file=$2; shift 2
   if "$BKN" script show "$name" >/dev/null 2>&1; then
-    "$BKN" script update "$name" --file "$file" >/dev/null && echo "updated script $name"
+    "$BKN" script update "$name" --file "$file" "$@" >/dev/null && echo "updated script $name"
   else
     "$BKN" script create "$name" --file "$file" "$@" >/dev/null && echo "created script $name"
   fi
@@ -32,8 +32,9 @@ hook() { # name script [flags]
 }
 
 script drive-register    "$S/drive-register.js"    --run-access user
-script drive-invite      "$S/drive-invite.js"      --run-access user
-script drive-invite-hook "$S/drive-invite-hook.js"
+MAILNET="${BKN_DRIVE_MAIL_HOST:-api.resend.com}"
+script drive-invite      "$S/drive-invite.js"      --run-access user --allow-net "$MAILNET" --timeout 20000
+script drive-invite-hook "$S/drive-invite-hook.js" --allow-net "$MAILNET" --timeout 20000
 # public: the invitation token is the credential, and the rate limit is load-bearing
 hook   drive-invite drive-invite-hook --max-bytes 4096 --rate-limit 30
 

@@ -40,10 +40,90 @@ function serviceEmail() {
   return v ? String(v).trim().toLowerCase() : "";
 }
 
+// ---- mail (Resend). One encrypted kv entry, drive.mail:
+//   {"key":"re_...","from":"no-reply@example.org","link_base":"https://drive.example.org","lang":"fr"}
+// "api" (default https://api.resend.com/emails) exists so tests can point at a local fake.
+function mailConfig() {
+  const raw = bkn.kv.get("drive.mail");
+  if (!raw) return null;
+  try {
+    const m = JSON.parse(raw);
+    if (!m.key || !m.from || !m.link_base) return null;
+    return m;
+  } catch (e) { return null; }
+}
+
+const TEXT = {
+  en: {
+    invite: ["You are invited to a shared drive", "Open this link to choose your password and sign in:"],
+    reset: ["Reset your password", "Open this link to choose a new password:"],
+    foot: "The link works once and expires on"
+  },
+  fr: {
+    invite: ["Vous êtes invité(e) sur un drive partagé", "Ouvrez ce lien pour choisir votre mot de passe et vous connecter :"],
+    reset: ["Réinitialiser votre mot de passe", "Ouvrez ce lien pour choisir un nouveau mot de passe :"],
+    foot: "Ce lien ne fonctionne qu'une fois et expire le"
+  }
+};
+
+// Returns true when the provider accepted the message. Never throws: a mail failure must not
+// make an invitation or a reset look as if it had not been created.
+function sendMail(cfg, to, kind, link, expires) {
+  try {
+    const t = TEXT[cfg.lang === "fr" ? "fr" : "en"], k = t[kind === "reset" ? "reset" : "invite"];
+    const text = k[1] + "\n\n" + link + "\n\n" + t.foot + " " + expires.slice(0, 10) + ".";
+    const r = bkn.http.fetch(cfg.api || "https://api.resend.com/emails", {
+      method: "POST", timeout_ms: 8000,
+      headers: { "Authorization": "Bearer " + cfg.key, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: cfg.from, to: [to], subject: k[0], text: text })
+    });
+    return r.status >= 200 && r.status < 300;
+  } catch (e) { return false; }
+}
+
+// Forgot password. The answer is ALWAYS the same, whether or not the address has an account,
+// and an unknown address does comparable work (one outbound call), so neither the reply nor
+// its timing says which addresses exist. One request per address per 10 minutes; the link
+// lasts one hour; the token only ever goes to the mailbox, never back to the caller.
+const FORGOT = "drive/forgot";
+const FORGOT_COOLDOWN_S = 600;
+const RESET_HOURS = 1;
+const FORGOT_OK = reply(200, { ok: true });
+
+function forgot(body) {
+  const cfg = mailConfig();
+  if (!cfg) return reply(503, { ok: false, error: "email is not set up on this drive; ask its administrator" });
+  const email = String(body.email || "").trim().toLowerCase();
+  if (email.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return FORGOT_OK;
+
+  const key = bkn.crypto.hash("forgot:" + email).slice(0, 32);
+  const last = bkn.store.get(FORGOT, key);
+  const cutoff = new Date(Date.now() - FORGOT_COOLDOWN_S * 1000).toISOString().slice(0, 19) + "Z";
+  if (last && last.at > cutoff) return FORGOT_OK;
+  bkn.store.put(FORGOT, { at: isoNow() }, key);
+
+  const user = bkn.auth.findUser(email);
+  if (!user || email === serviceEmail()) {
+    try { bkn.http.fetch((cfg.api || "https://api.resend.com/emails").replace(/\/[^\/]*$/, "/"), { method: "GET", timeout_ms: 8000 }); } catch (e) { /* only the work matters */ }
+    return FORGOT_OK;
+  }
+  const token = bkn.crypto.randomHex(24);
+  const expires = new Date(Date.now() + RESET_HOURS * 3600000).toISOString().slice(0, 19) + "Z";
+  bkn.store.put(INVITES, {
+    email: email, user: user.id, kind: "reset", group: "", org: "", role: "member",
+    owns_account: false, created_by: "self", created_at: bkn.now(), expires_at: expires,
+    used_at: "", revoked: ""
+  }, bkn.crypto.hash(token).slice(0, 32));
+  sendMail(cfg, email, "reset", cfg.link_base.replace(/\/+$/, "") + "/invite/" + token, expires);
+  return FORGOT_OK;
+}
+
 function main(d) {
   if (d.method !== "POST") return reply(405, { ok: false, error: "post a token" });
   let body;
   try { body = JSON.parse(d.body || "{}"); } catch (e) { return reply(400, { ok: false, error: "body must be JSON" }); }
+
+  if (body.op === "forgot") return forgot(body);
 
   const token = String(body.token || "");
   if (token.length < 32 || token.length > 128) return NOPE;

@@ -234,3 +234,24 @@ func handleInvites(w http.ResponseWriter, r *http.Request) {
 		return nil
 	})
 }
+
+// handleForgot asks the hook to mail a reset link. The answer is the same whether or not the
+// address has an account; the token goes to the mailbox and never back through this server.
+func handleForgot(w http.ResponseWriter, r *http.Request) {
+	body, ok := inviteGuard(w, r)
+	if !ok {
+		return
+	}
+	email, _ := body["email"].(string)
+	code, _, err := bkn.CallHook("drive-invite", map[string]any{"op": "forgot", "email": email})
+	if err != nil {
+		writeAPIErr(w, err)
+		return
+	}
+	if code == http.StatusServiceUnavailable {
+		writeAPIErr(w, &apiError{Status: 503, Type: "mail_not_configured", Message: "password reset by email is not set up on this drive"})
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}

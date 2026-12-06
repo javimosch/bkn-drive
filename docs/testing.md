@@ -40,7 +40,7 @@ They start a throwaway bkn, create two tenants (an org, a group drive, an admin,
 ```sh
 BKN_BIN=/path/to/bkn \
 BKN_EXAMPLES=/path/to/bkn/examples/drive \
-go test -run 'Isolation|Roles|Personal|SignInGuards|EventsAdminAPI|Password|OtherSessions|Invite|Reset' -v ./...
+go test -run 'Isolation|Roles|Personal|SignInGuards|EventsAdminAPI|Password|OtherSessions|Invite|Reset|Mail|Forgot|GroupOwner|Unreachable' -v ./...
 ```
 
 CI builds bkn from the commit pinned in `.github/workflows/ci.yml` (`BKN_REF`) and runs exactly this. Bump the pin deliberately, after running the suite against the new commit.
@@ -88,6 +88,12 @@ A guard that no test notices is not tested. When you add or change a guard, brea
 | revoking a reset deletes the real account | `TestRevokingAResetNeverDeletesTheAccount` |
 | the invitation page may be cached or leak a referrer | `TestInvitePageLeaksNothing` |
 | accepting an invitation does not sign the person in | `TestInviteLifecycle` |
+| forgot password: no per-address cooldown | `TestInviteEmailAndForgotPassword` |
+| forgot password: unknown address does no comparable work | `TestInviteEmailAndForgotPassword` |
+| forgot password: the service account is mailed | `TestInviteEmailAndForgotPassword` |
+| forgot password: the link lasts longer than an hour | `TestForgotLinkLastsAboutAnHour` |
+| a group owner can send unlimited invitation emails | `TestGroupOwnerInviteMailIsCapped` |
+| an unreachable mail provider loses the invitation | `TestUnreachableMailProviderKeepsTheInvitation` |
 
 The last three are in bkn's drive script, which is where tenant isolation is actually enforced: bkn-drive's tests exist so that a change in that script (or a bkn upgrade) cannot silently weaken it.
 

@@ -34,6 +34,7 @@ const api = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email, password, remember: !!remember }),
           }),
+  forgot: (email)        => apiCall('/api/forgot', jsonPost({ email })),
   logout: ()             => apiCall('/api/logout', { method: 'POST' }),
   changePassword: (current, next) => apiCall('/api/password', jsonPost({ current, new: next })),
 

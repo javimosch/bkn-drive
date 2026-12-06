@@ -21,6 +21,7 @@ const GROUPS = "drive/groups";
 
 const DEFAULT_DAYS = 7;
 const MAX_DAYS = 30;
+const MAX_PER_HOUR = 20;
 const ROLES = ["owner", "member", "reader"];
 
 function fail(error, field) {
@@ -49,6 +50,47 @@ function ownsGroup(groupId, c) {
   if (isOperator(c)) return true;
   const m = bkn.store.get(MEMBERS, groupId + ":" + c.sub);
   return !!m && m.role === "owner";
+}
+
+// ---- mail (Resend). One encrypted kv entry, drive.mail:
+//   {"key":"re_...","from":"no-reply@example.org","link_base":"https://drive.example.org","lang":"fr"}
+// "api" (default https://api.resend.com/emails) exists so tests can point at a local fake.
+function mailConfig() {
+  const raw = bkn.kv.get("drive.mail");
+  if (!raw) return null;
+  try {
+    const m = JSON.parse(raw);
+    if (!m.key || !m.from || !m.link_base) return null;
+    return m;
+  } catch (e) { return null; }
+}
+
+const TEXT = {
+  en: {
+    invite: ["You are invited to a shared drive", "Open this link to choose your password and sign in:"],
+    reset: ["Reset your password", "Open this link to choose a new password:"],
+    foot: "The link works once and expires on"
+  },
+  fr: {
+    invite: ["Vous êtes invité(e) sur un drive partagé", "Ouvrez ce lien pour choisir votre mot de passe et vous connecter :"],
+    reset: ["Réinitialiser votre mot de passe", "Ouvrez ce lien pour choisir un nouveau mot de passe :"],
+    foot: "Ce lien ne fonctionne qu'une fois et expire le"
+  }
+};
+
+// Returns true when the provider accepted the message. Never throws: a mail failure must not
+// make an invitation or a reset look as if it had not been created.
+function sendMail(cfg, to, kind, link, expires) {
+  try {
+    const t = TEXT[cfg.lang === "fr" ? "fr" : "en"], k = t[kind === "reset" ? "reset" : "invite"];
+    const text = k[1] + "\n\n" + link + "\n\n" + t.foot + " " + expires.slice(0, 10) + ".";
+    const r = bkn.http.fetch(cfg.api || "https://api.resend.com/emails", {
+      method: "POST", timeout_ms: 8000,
+      headers: { "Authorization": "Bearer " + cfg.key, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: cfg.from, to: [to], subject: k[0], text: text })
+    });
+    return r.status >= 200 && r.status < 300;
+  } catch (e) { return false; }
 }
 
 function status(row) {
@@ -94,6 +136,12 @@ function opCreate(input, c) {
   const expires = new Date(Date.now() + days * 86400000).toISOString().slice(0, 19) + "Z";
 
   const who = operator ? "operator" : c.sub;
+  if (!operator && input.send) {
+    // a group owner cannot turn the drive into a mail cannon
+    const since = new Date(Date.now() - 3600000).toISOString().slice(0, 19) + "Z";
+    const recent = bkn.store.list(INVITES, { where: { created_by: who }, limit: 200 }).filter(function (r) { return r.created_at >= since; });
+    if (recent.length >= MAX_PER_HOUR) fail("too many invitations in the last hour; try again later");
+  }
   const existing = bkn.auth.findUser(email);
   let user, ownsAccount = false;
 
@@ -132,7 +180,13 @@ function opCreate(input, c) {
     owns_account: ownsAccount, created_by: who, created_at: bkn.now(), expires_at: expires,
     used_at: "", revoked: ""
   }, id);
-  return { ok: true, id: id, token: token, email: email, kind: kind, group: group, role: role, expires_at: expires };
+  const out = { ok: true, id: id, token: token, email: email, kind: kind, group: group, role: role, expires_at: expires };
+  if (input.send) {
+    const cfg = mailConfig();
+    if (!cfg) { out.emailed = false; out.mail_error = "email delivery is not configured"; }
+    else out.emailed = sendMail(cfg, email, kind, cfg.link_base.replace(/\/+$/, "") + "/invite/" + token, expires);
+  }
+  return out;
 }
 
 function opList(input, c) {

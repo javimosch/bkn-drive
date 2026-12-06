@@ -25,6 +25,7 @@ func handleInviteCmd(args []string) {
 		role := fs.String("role", "member", "owner | member | reader")
 		days := fs.Float64("days", 7, "how long the link works")
 		name := fs.String("name", "", "display name for a new account")
+		send := fs.Bool("send", false, "also email the link (needs drive.mail configured in bkn)")
 		reset := fs.Bool("reset", false, "a password reset for an EXISTING account (the operator only)")
 		base := fs.String("url", os.Getenv("BKN_DRIVE_PUBLIC_URL"), "the drive's public address, to print a full link")
 		_ = fs.Parse(args[1:])
@@ -34,6 +35,9 @@ func handleInviteCmd(args []string) {
 		input := map[string]any{"op": "create", "email": *email, "group": *group, "role": *role, "days": *days, "name": *name}
 		if *reset {
 			input["reset"] = true
+		}
+		if *send {
+			input["send"] = true
 		}
 		out := runInviteScript(input)
 		if tok, ok := out["token"].(string); ok {

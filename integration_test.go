@@ -62,7 +62,8 @@ func newITEnv(t *testing.T) *itEnv {
 	e := &itEnv{t: t, bin: bin, dir: dir, admin: randHex(24)}
 	e.env = append(os.Environ(),
 		"BKN_HOME="+dir+"/home", "BKN_DATA="+dir+"/home/bkn.db", "BKN_FILES_DIR="+dir+"/home/files",
-		"BKN_ADMIN_TOKEN="+e.admin, "BKN_ENCRYPTION_KEY="+randHex(32), "BKN_AUTH_SECRET="+randHex(32))
+		"BKN_ADMIN_TOKEN="+e.admin, "BKN_ENCRYPTION_KEY="+randHex(32), "BKN_AUTH_SECRET="+randHex(32),
+		"BKN_SCRIPT_ALLOW_PRIVATE_NET=1") // the scripts talk to a local fake mail provider
 	if err := os.MkdirAll(dir+"/home/files", 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -92,8 +93,8 @@ func newITEnv(t *testing.T) *itEnv {
 	e.cli("", "script", "create", "drive-upload", "--file", filepath.Join(examples, "drive-upload.js"))
 	e.cli("", "script", "create", "drive-link", "--file", filepath.Join(examples, "drive-link.js"))
 	e.cli("", "script", "create", "drive-register", "--file", "bkn-scripts/drive-register.js", "--run-access", "user")
-	e.cli("", "script", "create", "drive-invite", "--file", "bkn-scripts/drive-invite.js", "--run-access", "user")
-	e.cli("", "script", "create", "drive-invite-hook", "--file", "bkn-scripts/drive-invite-hook.js")
+	e.cli("", "script", "create", "drive-invite", "--file", "bkn-scripts/drive-invite.js", "--run-access", "user", "--allow-net", "127.0.0.1", "--timeout", "20000")
+	e.cli("", "script", "create", "drive-invite-hook", "--file", "bkn-scripts/drive-invite-hook.js", "--allow-net", "127.0.0.1", "--timeout", "20000")
 	e.cli("", "hooks", "create", "drive-invite", "--script", "drive-invite-hook", "--max-bytes", "4096", "--rate-limit", "600")
 	e.cli("", "hooks", "create", "drive-upload", "--script", "drive-upload", "--max-bytes", "20000000", "--rate-limit", "600")
 	e.cli("", "hooks", "create", "drive-link", "--script", "drive-link", "--max-bytes", "4096", "--rate-limit", "600")
