@@ -1,6 +1,6 @@
 // Drive.jsx - the drive itself: sidebar, browser, upload.
 
-function Drive({ email, eventAdmin, onSignedOut, toast }) {
+function Drive({ email, superadmin, onSignedOut, toast }) {
   const [drive, setDrive] = React.useState('user:me');
   const [path, setPath] = React.useState('/');
   const [entries, setEntries] = React.useState([]);
@@ -259,7 +259,7 @@ function Drive({ email, eventAdmin, onSignedOut, toast }) {
                               ${inBin ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-medium' : 'hover:bg-gray-50'}`}>
             <Icon name="trash" /> <span>Bin</span>
           </button>
-          {eventAdmin && (
+          {superadmin && (
             <button onClick={() => { setInBin(false); setInEvents(true); }}
                     className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm text-left mt-1
                                 ${inEvents ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-medium' : 'hover:bg-gray-50'}`}>

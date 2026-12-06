@@ -51,7 +51,7 @@ What the matrix asserts:
 - inside a tenant a `reader` can read but not write, and a `member` can do both;
 - personal drives are private to their owner;
 - unauthenticated calls are refused; the events service account cannot sign in with a password; sign-in by link is off unless enabled (and works when enabled, as a positive control);
-- the events admin API is limited to the allowlist.
+- the events admin API is limited to the superadmin.
 
 ## Checking that the tests can fail
 
@@ -60,7 +60,7 @@ A guard that no test notices is not tested. When you add or change a guard, brea
 | Broken on purpose | Failing test |
 |---|---|
 | the service account may sign in with a password (`api.go`) | `TestSignInGuards` |
-| any signed-in user may manage events (`events_admin.go`) | `TestEventsAdminAPIRequiresTheAllowlist` |
+| anyone signed in may manage events (`events_admin.go`) | `TestEventsAdminAPIIsSuperadminOnly` |
 | sign-in by link enabled although not configured (`urllogin.go`) | `TestSignInGuards` |
 | a group drive open to everybody (bkn `drive.js`, `access()`) | `TestIsolationBetweenTenants`, `TestRolesInsideATenant` |
 | readers can write (bkn `drive.js`) | `TestRolesInsideATenant` |

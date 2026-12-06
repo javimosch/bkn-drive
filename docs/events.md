@@ -128,7 +128,7 @@ its own rules. Every delete is reported to vigie as `delete_attempt` with
 
 ## The Events view (in the app)
 
-Set `BKN_DRIVE_EVENT_ADMINS=you@example.org,other@example.org` and those accounts get an
+Set `BKN_DRIVE_SUPERADMIN=you@example.org` (one address: the instance operator) and that account gets an
 **Events** entry in the sidebar: every event with its link (copy / open), state, settings,
 file count and size; **New event**, **Edit**, **Close / Reopen**, **Archive / Restore**,
 and **Delete** (type the link name to confirm; optionally moves the photos to the bin).

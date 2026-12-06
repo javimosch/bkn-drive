@@ -197,13 +197,13 @@ func TestSignInGuards(t *testing.T) {
 	}
 }
 
-func TestEventsAdminAPIRequiresTheAllowlist(t *testing.T) {
+func TestEventsAdminAPIIsSuperadminOnly(t *testing.T) {
 	e := newITEnv(t)
 	a := e.tenant("ta")
-	t.Setenv("BKN_DRIVE_EVENT_ADMINS", a.admin.email)
+	t.Setenv("BKN_DRIVE_SUPERADMIN", a.admin.email)
 
 	if code, _ := a.admin.get("/api/events"); code != 200 {
-		t.Errorf("a listed admin must be allowed: %d", code)
+		t.Errorf("the superadmin must be allowed: %d", code)
 	}
 	for who, u := range map[string]*itUser{"member": a.member, "reader": a.read} {
 		if code, _ := u.get("/api/events"); code != 403 {

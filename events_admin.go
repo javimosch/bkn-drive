@@ -18,26 +18,21 @@ import (
 //	POST /api/events/<slug>          change settings, password, state, closing date
 //	POST /api/events/<slug>/delete   remove the event (optionally bin its files)
 //
-// Who may use it is an allowlist: BKN_DRIVE_EVENT_ADMINS=a@x.org,b@x.org. Events
-// record their owner, so letting organisers manage only their own is a matter of
-// widening canManage, not of reshaping the data.
+// Who may use it: the instance's superadmin (BKN_DRIVE_SUPERADMIN, a single email), and
+// later the admins each organisation provisions in the database. Events record their owner,
+// so widening canManage to an event's own organisation is a change in one place.
 
-func eventAdmins() map[string]bool {
-	m := map[string]bool{}
-	for _, e := range strings.Split(os.Getenv("BKN_DRIVE_EVENT_ADMINS"), ",") {
-		if e = strings.ToLower(strings.TrimSpace(e)); e != "" {
-			m[e] = true
-		}
-	}
-	return m
+// isSuperadmin is the one operator of the instance. It is configuration, not data, so it
+// cannot be granted by anything a tenant can do.
+func isSuperadmin(email string) bool {
+	s := strings.ToLower(strings.TrimSpace(os.Getenv("BKN_DRIVE_SUPERADMIN")))
+	return s != "" && strings.ToLower(strings.TrimSpace(email)) == s
 }
 
-func isEventAdmin(email string) bool { return eventAdmins()[strings.ToLower(strings.TrimSpace(email))] }
+// canManage: the superadmin manages every event today.
+func canManage(email string, _ *Event) bool { return isSuperadmin(email) }
 
-// canManage: every admin manages every event today.
-func canManage(email string, _ *Event) bool { return isEventAdmin(email) }
-
-// adminSession returns the signed-in admin's email, or answers the request.
+// adminSession returns the signed-in superadmin's email, or answers the request.
 //
 // The session is a cookie, so a page on another site could make the browser send
 // it. Changes therefore have to be JSON (which a cross-site form cannot send
@@ -48,7 +43,7 @@ func adminSession(w http.ResponseWriter, r *http.Request) (string, bool) {
 		writeAPIErr(w, err)
 		return "", false
 	}
-	if !isEventAdmin(sess.Email) {
+	if !isSuperadmin(sess.Email) {
 		writeAPIErr(w, &apiError{Status: 403, Type: "forbidden", Message: "you cannot manage events"})
 		return "", false
 	}

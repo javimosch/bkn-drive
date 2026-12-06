@@ -99,7 +99,7 @@ func newITEnv(t *testing.T) *itEnv {
 	// the real bkn-drive routes, in front of that bkn
 	t.Setenv("BKN_URL", e.bknURL)
 	t.Setenv("BKN_DRIVE_STATE", dir+"/sessions.json")
-	for _, k := range []string{"BKN_DRIVE_URL_LOGIN", "BKN_DRIVE_EVENT_EMAIL", "BKN_DRIVE_EVENT_ADMINS", "BKN_DRIVE_AUTOLOGIN_EMAIL"} {
+	for _, k := range []string{"BKN_DRIVE_URL_LOGIN", "BKN_DRIVE_EVENT_EMAIL", "BKN_DRIVE_SUPERADMIN", "BKN_DRIVE_AUTOLOGIN_EMAIL"} {
 		t.Setenv(k, "")
 	}
 	loginByIP.reset()

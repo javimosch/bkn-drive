@@ -223,7 +223,7 @@ func handleMe(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok": true, "signed_in": true, "email": sess.Email, "bkn": bkn.Public,
-		"event_admin":      isEventAdmin(sess.Email),
+		"superadmin":       isSuperadmin(sess.Email),
 		"max_upload_bytes": MaxUpload,
 	})
 }

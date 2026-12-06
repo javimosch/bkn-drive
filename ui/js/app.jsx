@@ -1,7 +1,7 @@
 // app.jsx - session gate and toast plumbing.
 
 function App() {
-  const [state, setState] = React.useState({ loading: true, signedIn: false, email: '', eventAdmin: false });
+  const [state, setState] = React.useState({ loading: true, signedIn: false, email: '', superadmin: false });
   const [toasts, setToasts] = React.useState([]);
 
   const toast = React.useCallback((kind, message) => {
@@ -14,7 +14,7 @@ function App() {
 
   React.useEffect(() => {
     api.me()
-      .then(me => setState({ loading: false, signedIn: !!me.signed_in, email: me.email || '', eventAdmin: !!me.event_admin }))
+      .then(me => setState({ loading: false, signedIn: !!me.signed_in, email: me.email || '', superadmin: !!me.superadmin }))
       .catch(() => setState({ loading: false, signedIn: false, email: '' }));
   }, []);
 
@@ -30,9 +30,9 @@ function App() {
   return (
     <>
       {state.signedIn
-        ? <Drive email={state.email} eventAdmin={state.eventAdmin} toast={toast}
+        ? <Drive email={state.email} superadmin={state.superadmin} toast={toast}
                  onSignedOut={() => setState({ loading: false, signedIn: false, email: '' })} />
-        : <Login onSignedIn={() => { setState(s => ({ ...s, loading: true })); api.me().then(me => setState({ loading: false, signedIn: !!me.signed_in, email: me.email || '', eventAdmin: !!me.event_admin })); }} />}
+        : <Login onSignedIn={() => { setState(s => ({ ...s, loading: true })); api.me().then(me => setState({ loading: false, signedIn: !!me.signed_in, email: me.email || '', superadmin: !!me.superadmin })); }} />}
       <Toasts items={toasts} onDismiss={id => setToasts(t => t.filter(x => x.id !== id))} />
     </>
   );

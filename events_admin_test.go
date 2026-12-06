@@ -41,7 +41,7 @@ func adminSetup(t *testing.T) func(email string) *http.Cookie {
 	dir := t.TempDir()
 	t.Setenv("BKN_DRIVE_STATE", filepath.Join(dir, "sessions.json"))
 	t.Setenv("BKN_DRIVE_EVENTS_FILE", filepath.Join(dir, "events.json"))
-	t.Setenv("BKN_DRIVE_EVENT_ADMINS", " Boss@Example.org , other@example.org ")
+	t.Setenv("BKN_DRIVE_SUPERADMIN", " Boss@Example.org ")
 	sessions = newSessions(time.Hour)
 	evStore = newEventStore()
 	svc = nil
@@ -97,7 +97,7 @@ func TestAdminAllowlistAndCrossSiteGuards(t *testing.T) {
 	if len(evStore.all()) != 0 {
 		t.Error("a refused request must not create anything")
 	}
-	if !isEventAdmin("BOSS@example.org") || isEventAdmin("") {
+	if !isSuperadmin("BOSS@example.org") || isSuperadmin("") || isSuperadmin("other@example.org") {
 		t.Error("allowlist matching")
 	}
 }
