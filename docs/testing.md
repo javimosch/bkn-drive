@@ -1,5 +1,25 @@
 # Testing
 
+## One command, locally and in CI
+
+```sh
+./scripts/install-hooks.sh     # once per clone: enables the git hooks below
+./scripts/dev-bkn.sh           # once: builds the bkn commit the isolation tests are pinned to
+./scripts/check.sh             # everything CI runs; ./scripts/check.sh --fast skips -race and the real-bkn tests
+```
+
+`check.sh` is the single source of what "passing" means: gofmt, vet, build, unit tests (with `-race`), the isolation tests when a bkn is available (and a loud notice when not), and the generic guard. It reads `go test`'s own exit code, never a piped `tail`.
+
+Git hooks (tracked in `.githooks`, enabled by `install-hooks.sh`):
+
+| hook | runs |
+|---|---|
+| `pre-commit` | `check.sh --fast --staged`: format, vet, build, unit tests, and the generic guard on **what is staged** |
+| `commit-msg` | the generic guard on the message |
+| `pre-push` | the full `check.sh` (race detector, isolation tests) and the guard over every commit being pushed |
+
+Hooks are local and `--no-verify` skips them, so CI repeats the same script on every pull request as the backstop. The pinned bkn commit lives in one place, `scripts/bkn-ref`, used by `dev-bkn.sh` and CI alike.
+
 ## What runs where
 
 | Check | How | Needs |
@@ -52,14 +72,14 @@ The last three are in bkn's drive script, which is where tenant isolation is act
 
 This repository must not name any organisation, domain, host or real event link. `scripts/check-generic.sh` fails when a configured regular expression matches the tracked files (and, with `--range`, the commit messages in a range). It prints `FILE:LINE` only, never the matching text, because CI logs are public and the match is exactly what is being kept out.
 
-The expression lives in a repository secret, `GENERIC_GUARD_TERMS`, so that the list itself is not published:
+The expression is kept **outside the repository**, so the list itself is not published: for a developer, one line in `~/.config/bkn-drive/generic-guard-terms` (comments allowed; or `GENERIC_GUARD_TERMS` in the environment), which the hooks read; for CI, a repository secret:
 
 ```sh
 gh secret set GENERIC_GUARD_TERMS --repo <owner>/<repo>     # paste the regex, e.g. name1|name2|host\.example
 ```
 
-Secrets are not available to pull requests from forks, and the check then reports that it was skipped. Run it locally the same way:
+Secrets are not available to pull requests from forks, and the check then reports that it was skipped. It has four modes: the tracked tree (default), `--staged` (what is about to be committed), `--message FILE` (a commit message) and `--range A..B` (the messages of a range). A term in a file that is not yet tracked is invisible to `git grep`, so the tree check only sees it once the file is staged: the pre-commit hook scans the staged content for exactly that reason.
 
 ```sh
-GENERIC_GUARD_TERMS='name1|name2' ./scripts/check-generic.sh --range origin/master..HEAD
+./scripts/check-generic.sh --range origin/master..HEAD
 ```
