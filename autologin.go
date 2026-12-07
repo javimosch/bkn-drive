@@ -16,7 +16,7 @@ import (
 // finds the hostname. This refuses to enable rather than do that quietly.
 //
 //	BKN_DRIVE_AUTOLOGIN_EMAIL=you@example.org
-//	BKN_DRIVE_AUTOLOGIN_PASSWORD_FILE=/home/dk1/bkn-drive/autologin.pw
+//	BKN_DRIVE_AUTOLOGIN_PASSWORD_FILE=/etc/bkn-drive/autologin.pw
 //	BKN_DRIVE_AUTOLOGIN_KEY=<32+ random characters>
 //
 // Then https://host/?k=<key> mints a 30-day session and redirects to /.

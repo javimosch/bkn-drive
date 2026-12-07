@@ -1,0 +1,4 @@
+#!/bin/bash
+msg="$(realpath "$1")"
+cd "$(git rev-parse --show-toplevel)" || exit 1
+./scripts/check-generic.sh --message "$msg" || { echo "commit-msg: not committing."; exit 1; }

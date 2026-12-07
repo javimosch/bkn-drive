@@ -16,10 +16,15 @@ async function apiCall(path, options = {}) {
   if (!res.ok) {
     const err = new Error((body && body.error && body.error.message) || `request failed (${res.status})`);
     err.type = body && body.error && body.error.type;
+    err.suggestions = (body && body.error && body.error.suggestions) || [];
     err.status = res.status;
     throw err;
   }
   return body;
+}
+
+function jsonPost(body) {
+  return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
 }
 
 const api = {
@@ -29,7 +34,21 @@ const api = {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email, password, remember: !!remember }),
           }),
+  forgot: (email)        => apiCall('/api/forgot', jsonPost({ email })),
   logout: ()             => apiCall('/api/logout', { method: 'POST' }),
+  changePassword: (current, next) => apiCall('/api/password', jsonPost({ current, new: next })),
+
+  // Public event galleries (admins only; the server decides who).
+  members:       ()                       => apiCall('/api/members'),
+  memberRole:    (group, email, role)     => apiCall('/api/members', jsonPost({ op: 'role', group, email, role })),
+  memberRemove:  (group, email)           => apiCall('/api/members', jsonPost({ op: 'remove', group, email })),
+  invites:       ()                       => apiCall('/api/invites'),
+  invite:        (group, email, role)     => apiCall('/api/invites', jsonPost({ group, email, role, send: true })),
+  inviteRevoke:  (id)                     => apiCall('/api/invites/revoke', jsonPost({ id })),
+  events:      ()            => apiCall('/api/events'),
+  eventCreate: (body)        => apiCall('/api/events', jsonPost(body)),
+  eventUpdate: (slug, body)  => apiCall(`/api/events/${encodeURIComponent(slug)}`, jsonPost(body)),
+  eventDelete: (slug, body)  => apiCall(`/api/events/${encodeURIComponent(slug)}/delete`, jsonPost(body)),
 
   drive:  (input)        => apiCall('/api/drive', {
             method: 'POST',

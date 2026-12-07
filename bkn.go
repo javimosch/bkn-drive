@@ -206,12 +206,18 @@ type scriptResult struct {
 	} `json:"run"`
 }
 
-// Drive runs one drive operation. A thrown error arrives as a JSON document
-// inside a Go error string inside the run record; unwrapping it here is what
-// lets the UI show "drive quota exceeded: ..." instead of "422".
+// Drive runs one drive operation (the "drive" script). A thrown error arrives as a JSON
+// document inside a Go error string inside the run record; unwrapping it here is what lets
+// the UI show "drive quota exceeded: ..." instead of "422".
 func (c *bknClient) Drive(token string, input map[string]any) (json.RawMessage, error) {
+	return c.RunScript("drive", token, input)
+}
+
+// RunScript runs a bkn script as whoever the token belongs to; the script decides what
+// that person may do. An empty token runs it anonymously.
+func (c *bknClient) RunScript(name, token string, input map[string]any) (json.RawMessage, error) {
 	var res scriptResult
-	err := c.post("/v1/script/drive/run", token, input, &res)
+	err := c.post("/v1/script/"+name+"/run", token, input, &res)
 	if err != nil {
 		var ae *apiError
 		if errors.As(err, &ae) && ae.Status == http.StatusUnprocessableEntity {
@@ -223,6 +229,26 @@ func (c *bknClient) Drive(token string, input map[string]any) (json.RawMessage, 
 		return nil, &apiError{Status: 422, Type: "drive_error", Message: unwrapThrow(res.Run.Error)}
 	}
 	return res.Value, nil
+}
+
+// CallHook posts to a public bkn hook (no credentials: the hook decides on its own) and
+// returns the HTTP status with the decoded JSON body.
+func (c *bknClient) CallHook(name string, body any) (int, map[string]any, error) {
+	raw, _ := json.Marshal(body)
+	req, err := http.NewRequest(http.MethodPost, c.Base+"/v1/hooks/"+name, bytes.NewReader(raw))
+	if err != nil {
+		return 0, nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := c.HTTP.Do(req)
+	if err != nil {
+		return 0, nil, &apiError{Status: 0, Type: "unreachable", Message: "bkn is unreachable: " + err.Error()}
+	}
+	defer resp.Body.Close()
+	out, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	var m map[string]any
+	_ = json.Unmarshal(out, &m)
+	return resp.StatusCode, m, nil
 }
 
 // unwrapThrow digs the human sentence out of goja's error string, which looks

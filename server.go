@@ -31,15 +31,9 @@ type Status struct {
 
 var serverStatus Status
 
-func startServer(host string, port int) {
-	serverStatus = Status{
-		Status:    "running",
-		Port:      port,
-		Version:   Version,
-		StartTime: time.Now(),
-	}
-	boundHost = host
-
+// buildMux registers every route. It is separate from startServer so tests can
+// serve the real routes on their own listener.
+func buildMux() *http.ServeMux {
 	mux := http.NewServeMux()
 
 	// Daemon lifecycle routes (cli-daemon-spec §2, §3).
@@ -68,6 +62,16 @@ func startServer(host string, port int) {
 	mux.HandleFunc("/api/logout", handleLogout)
 	mux.HandleFunc("/api/_reset-limits", handleResetLimits) // loopback only
 	mux.HandleFunc("/api/me", handleMe)
+	mux.HandleFunc("/api/password", throttled(handlePassword))
+
+	// Invitations: the page and its public API, and the endpoints for people who own a group.
+	mux.HandleFunc("/invite/", handleInvitePage)
+	mux.HandleFunc("/api/invite/peek", handleInvitePeek)
+	mux.HandleFunc("/api/invite/accept", handleInviteAccept)
+	mux.HandleFunc("/api/forgot", handleForgot)
+	mux.HandleFunc("/api/members", throttled(handleMembers))
+	mux.HandleFunc("/api/invites", throttled(handleInvites))
+	mux.HandleFunc("/api/invites/", throttled(handleInvites))
 	mux.HandleFunc("/api/drive", throttled(handleDrive))
 	mux.HandleFunc("/api/upload", throttled(handleUpload))
 	mux.HandleFunc("/api/download", throttled(handleDownload))
@@ -76,6 +80,9 @@ func startServer(host string, port int) {
 	// Public share links. No session, no account: the token in the path is
 	// the whole credential, so this shares the sign-in rate limiter.
 	mux.HandleFunc("/s/", shareThrottled(handleShare))
+
+	// Public event galleries (/e/<slug>): view/upload/delete with no account.
+	registerEvents(mux)
 
 	// Static UI files from the embedded filesystem, behind the auto-login
 	// check so "/?k=<key>" can mint a session before the UI ever loads.
@@ -87,13 +94,26 @@ func startServer(host string, port int) {
 	} else if auto != nil {
 		fmt.Fprintf(os.Stderr, "[auto-login] enabled for %s via /?k=<key>\n", auto.Email)
 	}
-	mux.HandleFunc("/", handleAutoLogin(http.FileServer(http.FS(uiSub))))
+	mux.HandleFunc("/", handleAutoLogin(handleURLLogin(rootHandler(uiSub, http.FileServer(http.FS(uiSub))))))
+	return mux
+}
+
+func startServer(host string, port int) {
+	serverStatus = Status{
+		Status:    "running",
+		Port:      port,
+		Version:   Version,
+		StartTime: time.Now(),
+	}
+	boundHost = host
+
+	mux := buildMux()
 
 	// net.JoinHostPort, not ":port": the bare form binds every interface, so a
 	// server told to serve localhost would still be reachable from the whole
 	// network (cli-daemon-spec §1).
 	addr := net.JoinHostPort(host, fmt.Sprintf("%d", port))
-	server = &http.Server{Addr: addr, Handler: mux}
+	server = &http.Server{Addr: addr, Handler: eventsOnly(mux)}
 
 	// Startup lines are context — stderr, never stdout (cli-daemon-spec §1).
 	fmt.Fprintf(os.Stderr, "bkn-drive serving on http://%s/\n", addr)

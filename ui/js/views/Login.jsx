@@ -9,6 +9,7 @@ function Login({ onSignedIn }) {
   // retyping a 28-character generated password every day is how passwords end
   // up on sticky notes.
   const [remember, setRemember] = React.useState(true);
+  const [info, setInfo] = React.useState('');
 
   async function submit(e) {
     e.preventDefault();
@@ -20,6 +21,18 @@ function Login({ onSignedIn }) {
     } catch (err) {
       setError(err.message);
       setBusy(false);
+    }
+  }
+
+  // The answer never says whether the address has an account.
+  async function forgot() {
+    setError(''); setInfo('');
+    if (!email.trim()) { setError('Type your email address first.'); return; }
+    try {
+      await api.forgot(email.trim());
+      setInfo('If that address has an account, a link to choose a new password is on its way.');
+    } catch (err) {
+      setError(err.message);
     }
   }
 
@@ -55,6 +68,7 @@ function Login({ onSignedIn }) {
             Stay signed in on this device for 30 days
           </label>
 
+          {info && <div className="mt-4 text-sm text-gray-600">{info}</div>}
           {error && (
             <div className="mt-4 flex items-start gap-2 text-sm text-red-600">
               <Icon name="alert" className="w-4 h-4 mt-0.5 shrink-0" />
@@ -64,6 +78,9 @@ function Login({ onSignedIn }) {
 
           <button type="submit" disabled={busy} className="btn btn-primary w-full justify-center mt-5">
             {busy ? <><Spinner /> Signing in…</> : 'Sign in'}
+          </button>
+          <button type="button" onClick={forgot} className="mt-4 text-sm text-gray-500 underline w-full text-center">
+            Forgot your password?
           </button>
         </form>
       </div>

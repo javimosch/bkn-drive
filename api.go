@@ -15,7 +15,7 @@ import (
 // MaxUpload matches the drive-upload hook's max_bytes. Rejecting here as well
 // means a too-large file fails immediately and locally, instead of after the
 // browser has spent minutes pushing it at bkn.
-const MaxUpload = 25 << 20
+const MaxUpload = 25 << 20 // the signed-in UI; public events use MaxEventUpload
 
 var (
 	bkn      *bknClient
@@ -53,6 +53,12 @@ func writeAPIErr(w http.ResponseWriter, err error) {
 			"ok": false, "error": map[string]any{
 				"type": "not_signed_in", "message": "sign in to continue", "recoverable": true,
 			}})
+		return
+	}
+	var se *suggestErr
+	if errors.As(err, &se) {
+		writeJSON(w, se.Status, map[string]any{"ok": false, "error": map[string]any{
+			"type": se.Type, "message": se.Message, "recoverable": true, "suggestions": se.Suggestions}})
 		return
 	}
 	var ae *apiError
@@ -161,6 +167,11 @@ func handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	account := strings.ToLower(strings.TrimSpace(body.Email))
+	// Same answer as a wrong password, and bkn is never asked: see isServiceAccount.
+	if isServiceAccount(account) {
+		writeAPIErr(w, &apiError{Status: 401, Type: "auth", Message: "wrong email or password"})
+		return
+	}
 	if ok, retry := loginByAccount.allow(account); !ok {
 		tooMany(w, retry, "too many sign-in attempts for this account")
 		return
@@ -212,6 +223,8 @@ func handleMe(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok": true, "signed_in": true, "email": sess.Email, "bkn": bkn.Public,
+		"superadmin":       isSuperadmin(sess.Email),
+		"password_min":     currentConfig().effectiveMin(),
 		"max_upload_bytes": MaxUpload,
 	})
 }
